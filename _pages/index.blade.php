@@ -7,7 +7,9 @@
 
     <title>Welcome to HydePHP!</title>
 
-    <link rel="icon" href="{{ Asset::get('favicon.ico') }}" type="image/x-icon">
+    @if (Asset::exists('favicon.ico'))
+        <link rel="icon" href="{{ Asset::get('favicon.ico') }}" type="image/x-icon">
+    @endif
 
     <style>
         /*! tailwindcss v3.0.23 | MIT License | https://tailwindcss.com*/
