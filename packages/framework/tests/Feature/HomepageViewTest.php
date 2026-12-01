@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Hyde\Framework\Testing\Feature;
 
 use Hyde\Hyde;
-use Hyde\Facades\Filesystem;
 use Hyde\Pages\BladePage;
 use Hyde\Testing\TestCase;
 use Hyde\Pages\MarkdownPost;
@@ -39,36 +38,13 @@ class HomepageViewTest extends TestCase
             ->assertSee('Welcome to HydePHP!');
     }
 
-    public function testWelcomeHomepageWithFavicon()
+    public function testWelcomeHomepageHasFavicon()
     {
-        if (Filesystem::missing('_media/favicon.ico')) {
-            $this->file('_media/favicon.ico');
-        }
-
-        config(['hyde.url' => null, 'hyde.cache_busting' => false]);
         Hyde::shareViewData(new BladePage('index'));
 
-        $this->view(view('hyde::homepages.welcome'))
-            ->assertSeeHtml('<link rel="icon" href="media/favicon.ico" type="image/x-icon">');
-    }
+        $view = $this->view(view('hyde::homepages.welcome'));
 
-    public function testWelcomeHomepageWithoutFavicon()
-    {
-        $path = Hyde::path('_media/favicon.ico');
-        $contents = Filesystem::exists($path) ? Filesystem::get($path) : null;
-
-        try {
-            Filesystem::unlinkIfExists($path);
-            Hyde::shareViewData(new BladePage('index'));
-
-            $this->view(view('hyde::homepages.welcome'))
-                ->assertSee('Welcome to HydePHP!')
-                ->assertDontSee('<link rel="icon"', false);
-        } finally {
-            if ($contents !== null) {
-                Filesystem::put($path, $contents);
-            }
-        }
+        $view->assertSeeHtml('<link rel="icon" href="data:image/x-icon;base64,');
     }
 
     public function testPostFeedHomepage()

@@ -277,7 +277,6 @@ class HtmlTestingSupportMetaTest extends UnitTestCase
     {
         $expected = <<<'HTML'
 Welcome to HydePHP!
-@if (Asset::exists('favicon.ico'))
 You're running on HydePHP
 Leap into the future of static HTML blogs and documentation with the tools you already know and love.
 Made with Tailwind, Laravel, and Coffee.
