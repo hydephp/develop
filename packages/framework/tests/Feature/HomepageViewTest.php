@@ -44,7 +44,7 @@ class HomepageViewTest extends TestCase
 
         $view = $this->view(view('hyde::homepages.welcome'));
 
-        $view->assertSeeHtml('<link rel="icon" href="data:image/x-icon;base64,');
+        $view->assertSeeHtml('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,');
     }
 
     public function testPostFeedHomepage()
