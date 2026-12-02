@@ -38,6 +38,15 @@ class HomepageViewTest extends TestCase
             ->assertSee('Welcome to HydePHP!');
     }
 
+    public function testWelcomeHomepageHasFavicon()
+    {
+        Hyde::shareViewData(new BladePage('index'));
+
+        $view = $this->view(view('hyde::homepages.welcome'));
+
+        $view->assertSeeHtml('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,');
+    }
+
     public function testPostFeedHomepage()
     {
         Hyde::shareViewData(new BladePage('index'));
