@@ -3,7 +3,7 @@
 <title>{{ $page->title() }}</title>
 
 @if (Asset::exists('favicon.ico'))
-    <link rel="shortcut icon" href="{{ Asset::get('media/favicon.ico') }}" type="image/x-icon">
+    <link rel="shortcut icon" href="{{ Asset::get('favicon.ico') }}" type="image/x-icon">
 @endif
 
 {{-- App Meta Tags --}}
