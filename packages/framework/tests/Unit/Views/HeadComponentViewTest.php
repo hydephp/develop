@@ -54,6 +54,20 @@ class HeadComponentViewTest extends TestCase
         $this->assertStringContainsString('<link rel="shortcut icon" href="media/favicon.ico?v=00000000" type="image/x-icon">', $this->renderTestView());
     }
 
+    public function testLinkToFaviconUsesCustomMediaDirectory()
+    {
+        $mediaDirectory = Hyde::getMediaDirectory();
+        $this->file('_favicon-assets/favicon.ico');
+
+        try {
+            Hyde::setMediaDirectory('_favicon-assets');
+
+            $this->assertStringContainsString('<link rel="shortcut icon" href="favicon-assets/favicon.ico?v=00000000" type="image/x-icon">', $this->renderTestView());
+        } finally {
+            Hyde::setMediaDirectory($mediaDirectory);
+        }
+    }
+
     public function testLinkToFaviconUsesRelativeUrl()
     {
         $this->file('_media/favicon.ico');

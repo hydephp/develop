@@ -26,7 +26,8 @@
         "hyde/testing": "*",
         "jetbrains/phpstorm-attributes": "^1.0",
         "laravel/tinker": "^2.7",
-        "pestphp/pest-plugin-type-coverage": "^3.5"
+        "pestphp/pest-plugin-type-coverage": "^3.5",
+        "phpstan/phpstan": "~2.2.2"
     },
     "replace": {
         "symfony/polyfill-php72": "*",
@@ -54,6 +55,9 @@
         "optimize-autoloader": false,
         "allow-plugins": {
             "pestphp/pest-plugin": true
+        },
+        "platform": {
+            "php": "8.2.0"
         }
     },
     "minimum-stability": "dev",
