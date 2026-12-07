@@ -405,15 +405,15 @@ label markup. The `components/filepath-label.blade.php` view is gone.
 If you never published the label view, there is nothing to do here.
 
 If you did publish and customize it, your copy is no longer used, and your site renders with Hyde's default label
-until you move your changes over. Publish the code block view, choosing it individually so your other published views
-are left alone, then re-apply your changes and delete the old file:
+until you move your changes over. Publish the code block view on its own, then re-apply your changes and delete the old file:
 
 ```bash
-php hyde publish:views
+php hyde publish --view=components/markdown/code-block.blade.php
 ```
 
-Do not pass the group name, as in `php hyde publish:views components`, since that publishes the whole group and
-overwrites every component view you have already customized.
+Your other published views are untouched by that, and would be left alone anyway: the command never replaces a file
+that differs from the current default without `--force`. See [Step 13](#step-13-replace-the-removed-publishing-commands)
+for the full command mapping.
 
 The markup around code blocks has also changed, so compare a few pages against your old site if you have custom CSS
 for them. The `hyde-code-block` and `hyde-code-block-label` classes are stable hooks you can target instead of
@@ -439,6 +439,39 @@ Move those files into the `_static` directory, which is copied verbatim to the s
 
 The `hyde.safe_output_directories` option no longer exists, and the build no longer asks for confirmation before emptying an unfamiliar output directory. Delete the entry from your `config/hyde.php`. Take the chance to double-check your `hyde.output_directory` if you build somewhere other than `_site`, since everything in that directory is now removed on every build.
 
+## Step 13: Replace the Removed Publishing Commands
+
+The `publish:views`, `publish:homepage`, and `publish:configs` commands are replaced by a single `publish` command.
+On a default installation, running one of the removed commands on its own prints the command list and exits with status 0.
+Update any scripts that still call them.
+
+| Removed in v3 | Use instead |
+|---------------|-------------|
+| `publish:views` | `php hyde publish --all`, or bare `php hyde publish` to pick from a list |
+| `publish:views layouts` | `php hyde publish --layouts` |
+| `publish:views components` | `php hyde publish --components` |
+| `publish:configs` | `php hyde publish --configs` |
+| `publish:homepage` | `php hyde publish --page` |
+| `publish:homepage welcome`, `vendor:publish --tag=hyde-welcome-page` | `php hyde publish --page=welcome` |
+| `publish:homepage posts`, `vendor:publish --tag=hyde-posts-page` | `php hyde publish --page=posts --to=_pages/index.blade.php --force` |
+| `publish:homepage blank`, `vendor:publish --tag=hyde-blank-page` | `php hyde make:page index --type=blade --force` |
+
+The posts homepage command uses `--force` to replace the existing homepage. Publishing the posts feed without `--to`
+uses `_pages/posts.blade.php`.
+
+A single view can also be published by path, which is how you take one file without the picker, in a script or a
+CI job:
+
+```bash
+php hyde publish --view=components/markdown/code-block.blade.php
+```
+
+The `configs`, `hyde-configs`, and `support-configs` tags are removed. Use `hyde-config` to publish Hyde's
+config files programmatically. To publish Torchlight's config, run `php hyde vendor:publish --tag=vendor-configs`.
+
+In a script or CI workflow, use `--force` when you intend to replace existing files that differ from the current defaults.
+`--configs` only adds missing files unless you pass `--force`.
+
 ## Migration Checklist
 
 Use this checklist to track your upgrade progress:
@@ -456,6 +489,7 @@ Use this checklist to track your upgrade progress:
 - [ ] Compared pages against your old site if you have custom CSS for code blocks or their labels
 - [ ] Checked `_posts` for drafts and blog posts dated in the future, and set up recurring builds if scheduling posts
 - [ ] Moved manually maintained files out of the output directory and into `_static`
+- [ ] Replaced any `publish:views`, `publish:homepage`, or `publish:configs` usage with the new `publish` command
 
 ## Troubleshooting
 

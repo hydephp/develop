@@ -22,6 +22,7 @@ Having this document in code lets us know the devlopment state at any given poin
 ### New Features
 
 - Added native support for versioned documentation pages. Register versions in the new `docs.versions` configuration option, and store the pages for each version in a matching subdirectory of the documentation source directory (like `_docs/1.x` and `_docs/2.x`). Each version is compiled to a matching subdirectory of the documentation output directory, and gets its own sidebar, search index, and search page. A version switcher dropdown is shown in the documentation sidebar, the main navigation links to the default version's index page, and a redirect page is generated at the documentation root pointing to the default version. Sidebar and search configuration entries (`docs.sidebar.order`, `docs.sidebar.labels`, `docs.sidebar.exclude`, and `docs.exclude_from_search`) match version-agnostic identifiers and route keys, so a single entry applies to the page in every version, while full versioned keys allow version-specific overrides. Enabling the feature is all or nothing: documentation source files stored outside the version directories are ignored, so pages that should live at the documentation root belong in the normal page source directory (like `_pages/docs/index.md`). Versioning is disabled by default, and single-version sites are unaffected. ([#2516](https://github.com/hydephp/develop/pull/2516))
+- Publishing is now driven by a single `publish` command that replaces the three `publish:*` commands from v2. Run it without options to pick between views, a starter page, and the config files, or go straight to what you want with `--layouts`, `--components`, `--all`, `--view=PATH`, `--page[=NAME]`, or `--configs`. Views go to `resources/views/vendor/hyde`, starter pages (`welcome`, `posts`, and `404`) to the Blade page source directory, and `--to` places a named page somewhere else. Publishing skips views and pages that already match the current defaults. It lists files that differ and keeps them unless you confirm the replacement or pass `--force`. Existing config files are kept unless you pass `--force`.
 - Redirects can now be declared as source and destination path pairs in the `hyde.redirects` configuration array. Hyde registers them with the kernel, includes them in `route:list`, and generates them through the normal site build.
 - Added Blade Blocks for rendering Blade and Blade components from fenced code blocks in Markdown pages. The supported directives are `blade render` and `blade component="name"`, and the feature is controlled by `markdown.enable_blade`. ([#2504](https://github.com/hydephp/develop/pull/2504))
 - Added built-in terminal code blocks using the `terminal` fence language. Command prompts are styled for selection-free copying, and terminal formatting tags are rendered as styled output: the named `<info>`, `<comment>`, `<question>`, and `<error>` styles, and colors and text formatting set with `fg`, `bg`, and `options` attributes, closed with `</>`. Unsupported syntax stays literal text, and a leading backslash escapes a tag. The window's title bar can be titled per block with `terminal title="Installing Hyde"`, which the terminal view receives as a `$title` variable, falling back to the `Terminal` label when a block sets no title. ([#2188](https://github.com/hydephp/develop/issues/2188), [#2485](https://github.com/hydephp/develop/issues/2485))
@@ -66,6 +67,8 @@ Having this document in code lets us know the devlopment state at any given poin
 
 - Removed the `// filepath:` code block comment syntax, along with its `#`, `/* */`, and `<!-- -->` variants. Labels are set with the `title="…"` modifier instead. A comment left behind is no longer recognized, so it stays in the code as an ordinary first line rather than being silently dropped.
 - Removed the `components/filepath-label.blade.php` view. The label markup now lives in `components/markdown/code-block.blade.php` alongside the rest of what surrounds the code. **A published copy of the old view is ignored after upgrading**, and the site renders with the shipped label until the customizations are ported over. That is the intended outcome: published views take precedence over the framework's own, and a copy written for the label's old position inside `<code>` places it outside the code block entirely, so keeping the view in use could have produced incorrect layouts for those customized copies.
+- Removed `publish:views`, `publish:homepage`, and `publish:configs` in favor of `publish`. Their command classes (`PublishViewsCommand`, `PublishHomepageCommand`, and `PublishConfigsCommand`) and the `AsksToRebuildSite` trait were also removed. The blank starter page and its `resources/views/homepages/blank.blade.php` view are gone. Use `php hyde make:page index --type=blade` to scaffold a minimal Blade page. The `configs`, `hyde-configs`, and `support-configs` publish tags are replaced by `hyde-config`. Use `vendor:publish --tag=vendor-configs` for Torchlight's config.
+
 - Removed the `rebuild` command (`RebuildPageCommand`). It was originally added to build a single file to disk before the realtime compiler existed, and later used internally by the RC to build-and-serve a path, but the RC now renders everything in-memory, leaving `rebuild` with no remaining consumer. It also had no safe user-facing use case: a single-page build only produces a correct `_site` when the page is self-contained, while a page change routinely invalidates aggregate outputs (sitemap, RSS, search index, post listings, navigation), so single-path building could silently leave a stale output directory that looked complete. The underlying single-page build capability remains available internally via the `StaticPageBuilder` action. ([#2490](https://github.com/hydephp/develop/pull/2490))
 
 - The site output directory is now emptied completely before every build. In v2 the build only removed HTML and JSON files along with the media directory, so any other file left in the output directory survived indefinitely, including output whose source file had since been deleted. Now that `_static` provides a source-controlled home for arbitrary root-level files, the compiled site is treated as disposable build output that is recreated from source on every build, which is also what a clean CI or GitHub Pages build has always produced. Files that must be present in the compiled site, such as `CNAME`, `.nojekyll`, and search engine verification files, belong in `_static`.
@@ -82,6 +85,7 @@ Please fill in UPGRADE.md as you make changes.
 - Raw HTML in Markdown is now enabled by default. Existing projects with a published `config/markdown.php` retain their current `markdown.allow_html` setting; set it to `true` to adopt the v3 default, or keep it `false` when compiling untrusted or unreviewed Markdown.
 - Blog posts marked `draft: true` or dated in the future are no longer built, though they remain visible when serving the site. Check `_posts` for both, correcting any mistyped dates and reviewing any existing `draft: true` annotations, which now gain built-in publication behavior. If you want to schedule posts, set up recurring builds, as a scheduled post is only published by a build run after its date has passed.
 - The `rebuild` command has been removed. If you need to build a single page programmatically, use `Hyde\Framework\Actions\StaticPageBuilder::handle()` instead.
+- Replace `publish:views` with `publish --all` (or `--layouts` / `--components`), `publish:homepage` with `publish --page`, and `publish:configs` with `publish --configs`. The `publish:homepage posts` replacement uses `--to=_pages/index.blade.php --force` to replace the current homepage, and `publish:homepage blank` becomes `make:page index --type=blade --force`.
 - Move any calls to `Redirect::create()` or `Redirect::store()` into the `redirects` array in `config/hyde.php`, using the old path as the key and the destination as the value.
 - Move `InMemoryPage` `compile` macro callbacks into the contents argument, and replace other instance macros with methods on an `InMemoryPage` subclass.
 - Update `InMemoryPage` calls to supply only `contents` or `view`. Replace an empty-string positional contents placeholder with `null`, or use the named `view` argument.
@@ -355,6 +359,34 @@ absent from the published `config/markdown.php` and was never documented, and ti
 there is nothing for a global switch to do that leaving `title="…"` off the fence does not.
 
 ---
+
+## Publish command design
+
+The three v2 commands were collapsed into one because the thing being published is a detail of the same task, not three
+different tasks. A user who wants to change how a code block looks should not have to know whether that markup lives in
+a view, a starter page, or a config file before they can ask for it.
+
+Config files were the hard case. They were briefly left on a plain `vendor:publish --tag=hyde-config` tag, on the
+grounds that publishing them is rare and their destinations are fixed. That was wrong in the direction that matters:
+`config/hyde.php` is the file users customize most, so leaving it on the one path that overwrites silently put the most
+valuable file behind the least care. Routing it through `publish` meant deciding what "already published" means for a
+config file, which is not what it means for a view: a config that still matches the shipped default is one nobody has
+used, so `--configs` adds what is missing and leaves the rest alone, and `--force` resets only the files the user picks.
+
+The overwrite policy compares a destination against the currently shipped source, which means a file published by an
+older version and never edited also differs from its default. There is no way to tell that apart from a user's own
+edit without a per-version checksum index, and v2's `ViewDiffService` did not provide one either: it matched any
+installed view's checksum, answering "does this match some current default" rather than "is this an older default".
+Rather than build that index, the reports say what can be proven — the file differs from the current default — which is
+also the more useful framing on upgrade, since those are exactly the files whose defaults have moved.
+
+Publishing a file the user has changed was originally a hard stop for the whole run. That made the documented upgrade
+path fail for anyone with one customized view: nothing published, a failing exit code, and `--force` as the only way
+forward. Each file is now decided on its own, so a run publishes what is safe and lists what it kept.
+
+The starter pages were briefly backed by a registry with a `register()` method, per-page page classes, and a flag for
+whether a custom destination was allowed. None of it had a caller, and with no way to add a page every page was a Blade
+page, so the flexibility only cost error messages that had to be built per page. The catalog is a fixed list.
 
 ## Upgrade script rules
 
