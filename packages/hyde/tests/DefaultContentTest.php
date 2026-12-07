@@ -29,6 +29,18 @@ class DefaultContentTest extends UnitTestCase
         );
     }
 
+    /**
+     * The welcome page is published to _pages/index.blade.php, and the test suites publish into the
+     * real project root, so the shipped homepage and the publishable template must stay in sync.
+     */
+    public function testDefaultHomepageMatchesThePublishableWelcomeTemplate()
+    {
+        $this->assertFileEquals(
+            Hyde::vendorPath('resources/views/homepages/welcome.blade.php'),
+            Hyde::path('_pages/index.blade.php')
+        );
+    }
+
     public function testDefaultCompiledStylesheetIsPresent()
     {
         $this->assertFileExists(Hyde::path('_media/app.css'));
