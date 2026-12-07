@@ -105,7 +105,7 @@ class CreatesNewPageSourceFileTest extends TestCase
             @section('content')
             @php($title = "Test Page")
 
-            <main class="mx-auto max-w-7xl py-16 px-8">
+            <main id="content" class="mx-auto max-w-7xl py-16 px-8">
                 <h1 class="text-center text-3xl font-bold">Test Page</h1>
             </main>
 
@@ -166,7 +166,7 @@ class CreatesNewPageSourceFileTest extends TestCase
             @section('content')
             @php($title = "Test Page")
 
-            <main class="mx-auto max-w-7xl py-16 px-8">
+            <main id="content" class="mx-auto max-w-7xl py-16 px-8">
                 <h1 class="text-center text-3xl font-bold">Test Page</h1>
 
                 <div>

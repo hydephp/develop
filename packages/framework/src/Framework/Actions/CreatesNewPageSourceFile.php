@@ -104,7 +104,7 @@ class CreatesNewPageSourceFile
             @section('content')
             @php(\$title = "$this->title")
 
-            <main class="mx-auto max-w-7xl py-16 px-8">
+            <main id="content" class="mx-auto max-w-7xl py-16 px-8">
                 {$this->getBladePageContent()}
             </main>
 
