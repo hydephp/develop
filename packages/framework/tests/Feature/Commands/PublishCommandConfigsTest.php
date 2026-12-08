@@ -76,16 +76,40 @@ class PublishCommandConfigsTest extends TestCase
         $this->assertSame('<?php // CUSTOMIZED', File::get(Hyde::path('config/hyde.php')));
     }
 
-    public function testMissingFilesArePublishedAlongsideTheOnesLeftAlone()
+    public function testWizardPublishesMissingConfigWithoutReplacingCustomizations()
     {
-        $this->deleteConfigFiles();
-        $this->artisan('publish --configs --no-interaction')->assertExitCode(0);
+        $this->publishAllConfigFiles();
+        File::put(Hyde::path('config/hyde.php'), '<?php // CUSTOMIZED');
         File::delete(Hyde::path('config/docs.php'));
 
-        $this->artisan('publish --configs --no-interaction')
+        $this->artisan('publish')
+            ->expectsQuestion('What do you want to publish?', 'configs')
             ->expectsOutputToContain('Published 1 config file to [config/docs.php]')
             ->expectsOutput('5 config files already published and left alone.')
             ->assertExitCode(0);
+
+        $this->assertFileEquals(Hyde::vendorPath('config/docs.php'), Hyde::path('config/docs.php'));
+        $this->assertSame('<?php // CUSTOMIZED', File::get(Hyde::path('config/hyde.php')));
+    }
+
+    public function testConfigPublishingReportsABlockedDestinationAndStillPublishesOtherFiles()
+    {
+        $this->publishAllConfigFiles();
+        $blocked = Hyde::path('config/docs.php');
+        File::delete($blocked, Hyde::path('config/commands.php'));
+        File::makeDirectory($blocked);
+
+        try {
+            $this->artisan('publish --configs --no-interaction')
+                ->expectsOutputToContain('Skipped [config/docs.php]')
+                ->expectsOutputToContain('Published 1 config file to [config/commands.php]')
+                ->assertExitCode(1);
+
+            $this->assertDirectoryExists($blocked);
+            $this->assertFileEquals(Hyde::vendorPath('config/commands.php'), Hyde::path('config/commands.php'));
+        } finally {
+            File::deleteDirectory($blocked);
+        }
     }
 
     public function testForceResetsEveryConfigFileWithoutPrompting()
