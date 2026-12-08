@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Hyde\Framework\Testing\Feature\Documentation;
 
-use Hyde\Console\Helpers\ConsoleHelper;
+use Hyde\Console\Commands\PublishCommand;
+use Hyde\Console\Helpers\ViewsPublisher;
 use Hyde\Foundation\Facades\Routes;
 use Hyde\Framework\Services\MarkdownService;
 use Hyde\Hyde;
@@ -93,7 +94,8 @@ use function windows_os;
 #[CoversClass(WrapCodeBlocks::class)]
 #[CoversClass(PrepareCodeBlocks::class)]
 #[CoversClass(BladeBlockProcessor::class)]
-#[CoversClass(\Hyde\Console\Commands\PublishViewsCommand::class)]
+#[CoversClass(PublishCommand::class)]
+#[CoversClass(ViewsPublisher::class)]
 class ComposableMarkdownBlocksDocumentationTest extends TestCase
 {
     /** The documentation page asserted by this test, relative to the project root. */
@@ -101,7 +103,6 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
 
     protected function tearDown(): void
     {
-        ConsoleHelper::clearMocks();
         PromptFallbackReset::resetFallbacks();
 
         foreach (['resources/views/vendor', 'resources/views/components'] as $directory) {
@@ -198,10 +199,8 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
 
     public function testEveryBuiltInBlockViewIsPublishableThroughTheDocumentedCommand()
     {
-        ConsoleHelper::mockWindowsOs(true);
-
-        $this->artisan('publish:views components')
-            ->expectsOutput('Published all [component] files to [resources/views/vendor/hyde/components]')
+        $this->artisan('publish --components --no-interaction')
+            ->expectsOutputToContain('views to [resources/views/vendor/hyde/components]')
             ->assertExitCode(0);
 
         foreach ($this->documentedViews() as $view) {
@@ -209,30 +208,12 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
         }
     }
 
-    public function testRunningThePublishCommandWithoutArgumentsPromptsForAGroupFirst()
+    public function testThePickerCanPublishAnIndividualComponentView()
     {
-        ConsoleHelper::disableLaravelPrompts();
-
-        $this->artisan('publish:views')
-            ->expectsQuestion('Which group do you want to publish?', $this->componentsGroupChoice())
-            ->expectsOutput('Published all [component] files to [resources/views/vendor/hyde/components]')
-            ->assertExitCode(0);
-
-        $this->assertFileExists(Hyde::path('resources/views/vendor/hyde/components/markdown/code-block.blade.php'));
-        $this->assertFileExists(Hyde::path('resources/views/vendor/hyde/components/markdown/terminal.blade.php'));
-    }
-
-    public function testChoosingAGroupThenAsksWhichIndividualFilesToPublish()
-    {
-        if (windows_os()) {
-            $this->markTestSkipped('Test is not applicable on Windows systems.');
-        }
-
-        $this->artisan('publish:views')
-            ->expectsQuestion('Which group do you want to publish?', $this->componentsGroupChoice())
-            ->expectsOutput('Selected group [components]')
-            ->expectsQuestion('Select the files you want to publish', [$this->publishableFilePath('markdown/terminal.blade.php')])
-            ->expectsOutput('Published selected file to [resources/views/vendor/hyde/components/markdown/terminal.blade.php]')
+        $this->artisan('publish --components')
+            ->expectsQuestion('Search Hyde views to publish', 'terminal')
+            ->expectsQuestion('Search Hyde views to publish', [$this->publishableFilePath('markdown/terminal.blade.php')])
+            ->expectsOutputToContain('Published 1 view to [resources/views/vendor/hyde/components/markdown/terminal.blade.php]')
             ->assertExitCode(0);
 
         // Just the one view we cared about, instead of the whole set
@@ -241,15 +222,14 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
         $this->assertFileDoesNotExist(Hyde::path('resources/views/vendor/hyde/components/colored-blockquote.blade.php'));
     }
 
-    public function testChoosingToPublishEverythingDoesNotAskWhichFilesToPublish()
+    public function testPublishingEverythingDoesNotAskWhichFilesToPublish()
     {
         if (windows_os()) {
             $this->markTestSkipped('Test is not applicable on Windows systems.');
         }
 
-        $this->artisan('publish:views')
-            ->expectsQuestion('Which group do you want to publish?', 'Publish all groups listed below')
-            ->doesntExpectOutputToContain('Select the files you want to publish')
+        $this->artisan('publish --components --all')
+            ->doesntExpectOutputToContain('Search Hyde views to publish')
             ->assertExitCode(0);
 
         $this->assertFileExists(Hyde::path('resources/views/vendor/hyde/components/markdown/code-block.blade.php'));
@@ -258,9 +238,7 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
 
     public function testPublishedViewsMirrorTheFrameworksDirectoryStructure()
     {
-        ConsoleHelper::mockWindowsOs(true);
-
-        $this->artisan('publish:views components')->assertExitCode(0);
+        $this->artisan('publish --components --no-interaction')->assertExitCode(0);
 
         // The exact tree shown in the documentation
         $this->assertFileExists(Hyde::path('resources/views/vendor/hyde/components/colored-blockquote.blade.php'));
@@ -282,13 +260,20 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
         $this->assertStringNotContainsString('border-blue-500', $html);
     }
 
-    public function testPublishingOverwritesAnyExistingFileAtTheTargetPath()
+    public function testPublishingLeavesACustomizedViewAloneUntilForced()
     {
         $this->publishView('vendor/hyde/components/colored-blockquote.blade.php', 'My customized view');
 
-        ConsoleHelper::mockWindowsOs(true);
+        $this->artisan('publish --components --no-interaction')
+            ->expectsOutputToContain('1 view differs from the current default and was left unchanged:')
+            ->assertExitCode(0);
 
-        $this->artisan('publish:views components')->assertExitCode(0);
+        $this->assertSame('My customized view', $this->normalize(File::get(Hyde::path('resources/views/vendor/hyde/components/colored-blockquote.blade.php'))));
+
+        // The customized view is held back without holding back the rest of the run.
+        $this->assertFileExists(Hyde::path('resources/views/vendor/hyde/components/markdown/code-block.blade.php'));
+
+        $this->artisan('publish --components --force --no-interaction')->assertExitCode(0);
 
         $this->assertSame(
             $this->frameworkViewContents('colored-blockquote.blade.php'),
@@ -1199,9 +1184,7 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
 
     public function testAPublishedViewDoesNotReceiveFrameworkUpdates()
     {
-        ConsoleHelper::mockWindowsOs(true);
-
-        $this->artisan('publish:views components')->assertExitCode(0);
+        $this->artisan('publish --components --no-interaction')->assertExitCode(0);
 
         $published = Hyde::path('resources/views/vendor/hyde/components/colored-blockquote.blade.php');
 
@@ -1358,12 +1341,6 @@ class ComposableMarkdownBlocksDocumentationTest extends TestCase
     protected function publishableFilePath(string $view): string
     {
         return (File::isDirectory(Hyde::path('packages')) ? 'packages' : 'vendor/hyde')."/framework/resources/views/components/$view";
-    }
-
-    /** Get the choice string for the components group in the publish command. */
-    protected function componentsGroupChoice(): string
-    {
-        return '<comment>components</comment>: More or less self contained components, extracted for customizability and DRY code';
     }
 
     /** Get the contents of the documented page, skipping the test when it is not part of the installation. */

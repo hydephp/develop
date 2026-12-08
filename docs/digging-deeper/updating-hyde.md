@@ -87,17 +87,25 @@ First, ensure that your dependencies are up to date. If you have already done th
 composer update
 ```
 
-Then, update your config files. This is the hardest part, as you may need to manually copy in your own changes.
+Then add any config files you are missing. The ones you already have are left alone, since that is where your
+settings live, so compare them against the defaults in the release yourself.
 
 ```terminal
-php hyde publish:configs
+php hyde publish --configs
 ```
 
-If you have published any of the included Blade components you will need to re-publish them.
+If you have published any of the included Blade views, re-publish them to pick up the new defaults.
 
 ```terminal
-php hyde publish:views layouts
-php hyde publish:views components
+php hyde publish --all
+```
+
+Views that differ from the new defaults are listed and left as they are. That list is what needs your attention.
+Port your changes onto the new markup, or take the new default for a view you no longer need customized, one file
+at a time so the rest keep your changes:
+
+```terminal
+php hyde publish --view=components/docs/sidebar.blade.php --force
 ```
 
 You may also want to download any resources that have been updated. You download these from the Zip file of the latest release on GitHub.

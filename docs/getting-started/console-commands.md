@@ -53,9 +53,7 @@ Here is a quick reference of all the available commands. You can also run `php h
 | [`build:sitemap`](#build-sitemap)       | Generate the `sitemap.xml` file                                                             |
 | [`make:page`](#make-page)               | Scaffold a new Markdown, Blade, or documentation page file                                  |
 | [`make:post`](#make-post)               | Scaffold a new Markdown blog post file                                                      |
-| [`publish:configs`](#publish-configs)   | Publish the default configuration files                                                     |
-| [`publish:homepage`](#publish-homepage) | Publish one of the default homepages as `index.blade.php`                                   |
-| [`publish:views`](#publish-views)       | Publish the hyde components for customization. Note that existing files will be overwritten |
+| [`publish`](#publish)                   | Publish Hyde views, starter pages, and config files for customization                       |
 | [`vendor:publish`](#vendor-publish)     | Publish any publishable assets from vendor packages                                         |
 | [`route:list`](#route-list)             | Display all registered routes                                                               |
 | [`validate`](#validate)                 | Run a series of tests to validate your setup and help you optimize your site                |
@@ -177,48 +175,35 @@ Scaffold a new Markdown blog post file
 | `title`   | The title for the Post. Will also be used to generate the filename         |
 | `--force` | Should the generated file overwrite existing posts with the same filename? |
 
-## Publish the Default Configuration Files
+## Publish Hyde Views, Starter Pages, and Config Files
 
-<a name="publish-configs" style="display: inline-block; position: absolute; margin-top: -5rem;"></a>
-
-```terminal
-php hyde publish:configs
-```
-
-Publish the default configuration files
-
-## Publish one of the default homepages as `index.blade.php`.
-
-<a name="publish-homepage" style="display: inline-block; position: absolute; margin-top: -5rem;"></a>
+<a name="publish" style="display: inline-block; position: absolute; margin-top: -5rem;"></a>
 
 ```terminal
-php hyde publish:homepage [--force] [--] [<homepage>]
+php hyde publish [--layouts] [--components] [--all] [--view=PATH] [--page[=NAME]] [--to=PATH] [--configs] [--force]
 ```
 
-Publish one of the default homepages as `index.blade.php`.
+Run it without options to pick between views, a starter page, and the config files. Each option skips straight to
+one of those: `--layouts` and `--components` scope the view picker, `--all` takes every view without asking,
+`--view` names one view, `--page=NAME` publishes a starter page (`welcome`, `posts`, or `404`), and `--configs`
+publishes the config files that are missing from your project.
 
-#### Arguments & Options
+Views are published to `resources/views/vendor/hyde`, starter pages to `_pages`, and config files to `config`.
+A file that differs from the current default is never replaced without your confirmation or `--force`, so
+re-publishing after an upgrade leaves your customizations in place and lists them.
 
-|            |                                 |
-|------------|---------------------------------|
-| `homepage` | The name of the page to publish |
-| `--force`  | Overwrite any existing files    |
+#### Options
 
-## Publish the hyde components for customization
-
-<a name="publish-views" style="display: inline-block; position: absolute; margin-top: -5rem;"></a>
-
-```terminal
-php hyde publish:views [<group>]
-```
-
-Publish the hyde components for customization. Note that existing files will be overwritten.
-
-#### Arguments
-
-|          |                       |
-|----------|-------------------------|
-| `group`  | The group to publish |
+|                 |                                                                                   |
+|-----------------|-----------------------------------------------------------------------------------|
+| `--layouts`     | Scope publishing to the Hyde layout views                                         |
+| `--components`  | Scope publishing to the Hyde component views                                      |
+| `--all`         | Publish all Hyde views without the picker                                         |
+| `--view=PATH`   | Publish one view by path, e.g. `--view=components/markdown/code-block.blade.php`  |
+| `--page[=NAME]` | Publish a starter page, optionally by name (e.g. `--page=welcome`)                |
+| `--to=PATH`     | Destination path for a published page (pages only)                                |
+| `--configs`     | Publish the Hyde config files                                                     |
+| `--force`       | Replace files that differ from the current defaults                               |
 
 ## Display All Registered Routes.
 
@@ -238,7 +223,7 @@ Display all registered routes.
 php hyde vendor:publish [--existing] [--force] [--all] [--provider [PROVIDER]] [--tag [TAG]]
 ```
 
-Publish any publishable assets from vendor packages
+Publish any publishable assets from vendor packages.
 
 #### Options
 
