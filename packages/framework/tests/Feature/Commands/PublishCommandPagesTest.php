@@ -6,6 +6,7 @@ namespace Hyde\Framework\Testing\Feature\Commands;
 
 use Hyde\Console\Commands\PublishCommand;
 use Hyde\Console\Helpers\BasePublisher;
+use Hyde\Console\Helpers\OverwritePolicy;
 use Hyde\Console\Helpers\PagesPublisher;
 use Hyde\Console\Helpers\PublishablePage;
 use Hyde\Console\Helpers\PublishablePages;
@@ -25,6 +26,7 @@ use function mb_strlen;
 
 #[CoversClass(PublishCommand::class)]
 #[CoversClass(BasePublisher::class)]
+#[CoversClass(OverwritePolicy::class)]
 #[CoversClass(PagesPublisher::class)]
 #[CoversClass(PublishablePage::class)]
 #[CoversClass(PublishablePages::class)]
@@ -219,6 +221,26 @@ class PublishCommandPagesTest extends TestCase
             ->assertExitCode(1);
 
         $this->assertDirectoryExists(Hyde::path('_pages/index.blade.php'));
+    }
+
+    public function testPublishingFailsWhenTheBundledStarterTemplateIsMissing()
+    {
+        $source = Hyde::vendorPath('resources/views/homepages/post-feed.blade.php');
+        $backup = $source.'.backup';
+        $target = Hyde::path('_pages/posts.blade.php');
+
+        $this->assertTrue(File::move($source, $backup));
+
+        try {
+            $this->artisan('publish --page=posts --no-interaction')
+                ->expectsOutputToContain("Skipped [$target]: [$source] is not a readable file")
+                ->doesntExpectOutputToContain('Published')
+                ->assertExitCode(1);
+
+            $this->assertFileDoesNotExist($target);
+        } finally {
+            File::move($backup, $source);
+        }
     }
 
     public function testCopyFailureFailsWithoutReportingSuccess()
