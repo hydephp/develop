@@ -201,7 +201,6 @@ class RealtimeCompilerTest extends TestCase
             'parity/.hidden' => false,
             'parity/.well-known/security.txt' => false,
             'parity/.git/config' => false,
-            'parity/CVS/Entries' => false,
         ];
 
         foreach (array_keys($files) as $file) {

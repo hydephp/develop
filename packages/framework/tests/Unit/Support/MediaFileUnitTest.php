@@ -640,8 +640,8 @@ class MediaFileUnitTest extends UnitTestCase
         yield ['.well-known/security.txt', false];
         yield ['nested/.hidden/file.txt', false];
         yield ['.git/config', false];
-        yield ['CVS/Entries', false];
-        yield ['nested/_darcs/file', false];
+        yield ['CVS/Entries', true];
+        yield ['nested/_darcs/file', true];
         yield ['../outside.txt', false];
         yield ['nested/../../outside.txt', false];
         yield ['', false];

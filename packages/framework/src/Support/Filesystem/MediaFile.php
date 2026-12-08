@@ -35,9 +35,6 @@ class MediaFile extends ProjectFile implements Stringable
     /** @var array<string> Operating system metadata files that are never published, compared case-insensitively */
     protected const IGNORED_FILENAMES = ['thumbs.db', 'desktop.ini'];
 
-    /** @var array<string> Version control directories that are never published, matching Symfony Finder's exclusions */
-    protected const VCS_DIRECTORIES = ['.svn', '_svn', 'CVS', '_darcs', '.arch-params', '.monotone', '.bzr', '.git', '.hg'];
-
     protected readonly int $length;
     protected readonly string $mimeType;
     protected readonly string $hash;
@@ -82,7 +79,7 @@ class MediaFile extends ProjectFile implements Stringable
         if (! static::isPublishable($file->getIdentifier())) {
             throw new FileNotFoundException($file->getPath(), sprintf(
                 'File [%s] is not published to the built site, so it cannot be used as an asset. '
-                .'Dotfiles, version control directories, Thumbs.db, and desktop.ini are excluded from the media directory.',
+                .'Dotfiles, dot-folders, Thumbs.db and desktop.ini are excluded from the media directory.',
                 $file->getPath()
             ));
         }
@@ -126,7 +123,7 @@ class MediaFile extends ProjectFile implements Stringable
         $filename = array_pop($segments);
 
         foreach ($segments as $directory) {
-            if (str_starts_with($directory, '.') || in_array($directory, static::VCS_DIRECTORIES, true)) {
+            if (str_starts_with($directory, '.')) {
                 return false;
             }
         }

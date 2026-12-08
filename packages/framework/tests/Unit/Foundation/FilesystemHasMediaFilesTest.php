@@ -118,7 +118,6 @@ class FilesystemHasMediaFilesTest extends UnitTestCase
             '_media/.gitkeep',
             '_media/.hidden/file.txt',
             '_media/.git/config',
-            '_media/CVS/Entries',
             '_media/fonts/inter.woff2',
         ]);
 
