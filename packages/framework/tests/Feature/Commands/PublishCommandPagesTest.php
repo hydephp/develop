@@ -7,6 +7,7 @@ namespace Hyde\Framework\Testing\Feature\Commands;
 use Hyde\Console\Commands\PublishCommand;
 use Hyde\Console\Helpers\BasePublisher;
 use Hyde\Console\Helpers\PagesPublisher;
+use Hyde\Console\Helpers\PublishablePage;
 use Hyde\Console\Helpers\PublishablePages;
 use Hyde\Hyde;
 use Hyde\Pages\BladePage;
@@ -25,6 +26,8 @@ use function mb_strlen;
 #[CoversClass(PublishCommand::class)]
 #[CoversClass(BasePublisher::class)]
 #[CoversClass(PagesPublisher::class)]
+#[CoversClass(PublishablePage::class)]
+#[CoversClass(PublishablePages::class)]
 class PublishCommandPagesTest extends TestCase
 {
     protected function setUp(): void
@@ -367,17 +370,19 @@ class PublishCommandPagesTest extends TestCase
         $this->assertFileExists(Hyde::path('_pages/index.blade.php'));
     }
 
-    // The picker round-trips the numeric '404' key: PHP coerces it to an int option key, and it must cast
-    // back to the string key to resolve. This covers the sneakier path the named --page=404 test cannot reach.
-
-    public function testPickerCanSelectTheNumericKeyedPage()
+    public function testPickerPublishesOnlyTheSelected404Page()
     {
         $this->artisan('publish --page')
             ->expectsQuestion('Select pages to publish', ['404'])
             ->expectsOutputToContain('Published 1 page to [_pages/404.blade.php]')
             ->assertExitCode(0);
 
-        $this->assertFileExists(Hyde::path('_pages/404.blade.php'));
+        $this->assertFileEquals(
+            Hyde::vendorPath('resources/views/pages/404.blade.php'),
+            Hyde::path('_pages/404.blade.php')
+        );
+        $this->assertFileDoesNotExist(Hyde::path('_pages/index.blade.php'));
+        $this->assertFileDoesNotExist(Hyde::path('_pages/posts.blade.php'));
     }
 
     /** The prompt truncates a row that does not fit, hiding the end of the description. */
