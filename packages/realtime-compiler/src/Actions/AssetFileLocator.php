@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Hyde\RealtimeCompiler\Actions;
 
-use Hyde\Support\Filesystem\MediaFile;
-
 /**
  * Locate a static file to proxy.
  */
@@ -25,7 +23,7 @@ class AssetFileLocator
             $relativePath = substr($path, strlen(static::mediaOutputDirectory()) + 1);
             $media = BASE_PATH.'/'.static::mediaDirectory().'/'.$relativePath;
 
-            if (MediaFile::isPublishable($relativePath) && is_file($media)) {
+            if (is_file($media)) {
                 return $media;
             }
         }

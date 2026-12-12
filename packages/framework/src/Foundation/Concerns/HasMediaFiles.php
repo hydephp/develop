@@ -37,7 +37,7 @@ trait HasMediaFiles
             $file = MediaFile::make($path);
 
             return [$file->getIdentifier() => $file];
-        })->filter(fn (MediaFile $file, string $identifier): bool => MediaFile::isPublishable($identifier));
+        });
     }
 
     protected static function getMediaFiles(): array
