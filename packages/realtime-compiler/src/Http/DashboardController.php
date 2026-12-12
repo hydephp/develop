@@ -152,7 +152,7 @@ class DashboardController extends BaseController
         return $this->rootRelativeLink(Hyde::getMediaOutputDirectory().'/'.$mediaFile->getIdentifier());
     }
 
-    /** @return array{label: string, mark: string, color: string, rgb: string} */
+    /** @return array{label: string, mark: string, color: string, rgb: string, markColor: string} */
     public static function getMediaPlaceholder(string $extension): array
     {
         return match (strtolower($extension)) {
@@ -161,18 +161,77 @@ class DashboardController extends BaseController
                 'mark' => '{}',
                 'color' => 'rebeccapurple',
                 'rgb' => '102, 51, 153',
+                'markColor' => '#fff',
             ],
             'js', 'mjs', 'cjs' => [
                 'label' => 'JavaScript',
                 'mark' => 'JS',
                 'color' => '#F0DB4F',
                 'rgb' => '240, 219, 79',
+                'markColor' => '#1c1e24',
             ],
-            default => [
-                'label' => 'BINARY',
-                'mark' => 'BIN',
+            'pdf' => [
+                'label' => 'PDF',
+                'mark' => 'PDF',
+                'color' => '#E5252A',
+                'rgb' => '229, 37, 42',
+                'markColor' => '#fff',
+            ],
+            'woff', 'woff2', 'ttf', 'otf', 'eot' => [
+                'label' => 'Font',
+                'mark' => 'Aa',
+                'color' => '#4F46E5',
+                'rgb' => '79, 70, 229',
+                'markColor' => '#fff',
+            ],
+            'json', 'webmanifest', 'xml', 'yml', 'yaml', 'csv' => [
+                'label' => 'Data',
+                'mark' => '[ ]',
+                'color' => '#0284C7',
+                'rgb' => '2, 132, 199',
+                'markColor' => '#fff',
+            ],
+            'txt', 'md' => [
+                'label' => 'Text',
+                'mark' => 'TXT',
+                'color' => '#64748B',
+                'rgb' => '100, 116, 139',
+                'markColor' => '#fff',
+            ],
+            'mp3', 'wav', 'ogg', 'flac', 'm4a' => [
+                'label' => 'Audio',
+                'mark' => 'AUD',
+                'color' => '#D97706',
+                'rgb' => '217, 119, 6',
+                'markColor' => '#fff',
+            ],
+            'mp4', 'webm', 'mov', 'mkv', 'avi' => [
+                'label' => 'Video',
+                'mark' => 'VID',
+                'color' => '#DB2777',
+                'rgb' => '219, 39, 119',
+                'markColor' => '#fff',
+            ],
+            'zip', 'gz', 'tgz', 'tar', '7z', 'rar' => [
+                'label' => 'Archive',
+                'mark' => 'ZIP',
+                'color' => '#A16207',
+                'rgb' => '161, 98, 7',
+                'markColor' => '#fff',
+            ],
+            'map' => [
+                'label' => 'Source map',
+                'mark' => 'MAP',
                 'color' => '#8b8f9c',
                 'rgb' => '139, 143, 156',
+                'markColor' => '#fff',
+            ],
+            default => [
+                'label' => 'File',
+                'mark' => 'FILE',
+                'color' => '#8b8f9c',
+                'rgb' => '139, 143, 156',
+                'markColor' => '#fff',
             ],
         };
     }

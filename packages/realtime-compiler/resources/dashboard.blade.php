@@ -697,7 +697,7 @@
 
         .file-chip[data-type="png"], .file-chip[data-type="jpg"], .file-chip[data-type="jpeg"],
         .file-chip[data-type="gif"], .file-chip[data-type="svg"], .file-chip[data-type="ico"],
-        .file-chip[data-type="webp"] {
+        .file-chip[data-type="webp"], .file-chip[data-type="avif"] {
             background: var(--teal-soft);
             color: var(--teal);
         }
@@ -1403,17 +1403,18 @@
             @else
                 <div class="media-grid">
                     @foreach(\Hyde\Support\Filesystem\MediaFile::all() as $mediaFile)
+                        @php($extension = strtolower($mediaFile->getExtension()))
                         <div class="media-card">
                             <div class="media-preview">
-                                @if(in_array($mediaFile->getExtension(), ['svg', 'png', 'jpg', 'jpeg', 'gif', 'ico', 'webp']))
+                                @if(in_array($extension, ['svg', 'png', 'jpg', 'jpeg', 'gif', 'ico', 'webp', 'avif']))
                                     <img loading="lazy" src="{{ $dashboard->getMediaPreviewLink($mediaFile) }}" alt="{{ $mediaFile->getName() }}">
                                 @else
-                                    @php($mediaPlaceholder = $dashboard::getMediaPlaceholder($mediaFile->getExtension()))
+                                    @php($mediaPlaceholder = $dashboard::getMediaPlaceholder($extension))
                                     <div
                                             class="file-preview"
                                             role="img"
                                             aria-label="{{ $mediaPlaceholder['label'] }} file"
-                                            style="--media-brand: {{ $mediaPlaceholder['color'] }}; --media-brand-rgb: {{ $mediaPlaceholder['rgb'] }}; {{ $mediaPlaceholder['label'] === 'JavaScript' ? '--media-mark-color: #1c1e24;' : '' }}"
+                                            style="--media-brand: {{ $mediaPlaceholder['color'] }}; --media-brand-rgb: {{ $mediaPlaceholder['rgb'] }}; --media-mark-color: {{ $mediaPlaceholder['markColor'] }};"
                                     >
                                         <div class="file-preview-mark">{{ $mediaPlaceholder['mark'] }}</div>
                                         <div class="file-preview-label">{{ $mediaPlaceholder['label'] }}</div>
@@ -1426,15 +1427,15 @@
                                             <input type="hidden" name="_token" value="{{ $csrfToken }}">
                                             <input type="hidden" name="action" value="openMediaFileInEditor">
                                             <input type="hidden" name="identifier" value="{{ $mediaFile->getIdentifier() }}">
-                                            <button type="submit" class="btn btn-sm" title="Open this image in the system editor">Edit</button>
+                                            <button type="submit" class="btn btn-sm" title="Open this file in the system editor">Edit</button>
                                         </form>
                                     @endif
-                                    <a href="{{ $dashboard->getMediaPreviewLink($mediaFile) }}" class="btn btn-sm" title="Open this image in the browser" target="_blank">Open</a>
+                                    <a href="{{ $dashboard->getMediaPreviewLink($mediaFile) }}" class="btn btn-sm" title="Open this file in the browser" target="_blank">Open</a>
                                 </div>
                             </div>
 
                             <div class="media-meta">
-                                <span class="file-chip" data-type="{{ $mediaFile->getExtension() }}">{{ $mediaFile->getExtension() }}</span>
+                                <span class="file-chip" data-type="{{ $extension }}">{{ $mediaFile->getExtension() }}</span>
                                 <div class="info">
                                     <div class="name" title="{{ $mediaFile->getPath() }}">{{ $mediaFile->getName() }}</div>
                                     <div class="size">{{ $dashboard::bytesToHuman($mediaFile->getLength()) }}</div>

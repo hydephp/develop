@@ -16,6 +16,7 @@ use function Hyde\unslash;
 use function Hyde\path_join;
 use function Hyde\trim_slashes;
 use function array_merge;
+use function str_starts_with;
 
 /**
  * File abstraction for a project media file.
@@ -24,9 +25,6 @@ use function array_merge;
  */
 class MediaFile extends ProjectFile implements Stringable
 {
-    /** @var array<string> The default extensions for media types */
-    final public const EXTENSIONS = ['png', 'svg', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'css', 'js'];
-
     protected readonly int $length;
     protected readonly string $mimeType;
     protected readonly string $hash;
