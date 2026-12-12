@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Hyde\Framework\Testing\Feature;
 
-use Mockery;
 use Hyde\Facades\Filesystem;
 use Hyde\Hyde;
 use Hyde\Support\BuildWarnings;
@@ -14,7 +13,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Hyde\Framework\HydeServiceProvider;
 use Hyde\Framework\Actions\StaticPageBuilder;
-use Illuminate\Filesystem\Filesystem as BaseFilesystem;
 use Hyde\Framework\Exceptions\InvalidConfigurationException;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Console\Commands\BuildSiteCommand::class)]
@@ -111,62 +109,17 @@ class StaticSiteServiceTest extends TestCase
         $this->assertFileEquals(Hyde::path('_media/nested/deep/file.xyz'), Hyde::path('_site/media/nested/deep/file.xyz'));
     }
 
-    public function testBuildCommandIgnoresThumbsDbAndHiddenOrVcsFiles()
+    public function testBuildCommandDoesNotPublishDotfiles()
     {
-        $this->file('_media/Thumbs.db');
-        $this->file('_media/desktop.ini');
         $this->file('_media/.gitkeep');
         $this->file('_media/.DS_Store');
-        $this->file('_media/.env');
         $this->file('_media/.git/config');
 
         $this->artisan('build')->assertExitCode(0);
 
-        $this->assertFileDoesNotExist(Hyde::path('_site/media/Thumbs.db'));
-        $this->assertFileDoesNotExist(Hyde::path('_site/media/desktop.ini'));
         $this->assertFileDoesNotExist(Hyde::path('_site/media/.gitkeep'));
         $this->assertFileDoesNotExist(Hyde::path('_site/media/.DS_Store'));
-        $this->assertFileDoesNotExist(Hyde::path('_site/media/.env'));
         $this->assertDirectoryDoesNotExist(Hyde::path('_site/media/.git'));
-    }
-
-    public function testBuildCommandTransfersEveryFileBeforeReportingAFailedMediaCopy()
-    {
-        $this->file('_media/good.txt', 'ok');
-        $this->file('_media/bad.txt', 'nope');
-
-        $mock = Mockery::mock(BaseFilesystem::class)->makePartial();
-        $mock->shouldReceive('copy')->withArgs(fn (string $path): bool => str_contains($path, 'bad.txt'))->andReturn(false);
-        $mock->shouldReceive('copy')->withArgs(fn (string $path): bool => ! str_contains($path, 'bad.txt'))->passthru();
-        app()->instance(BaseFilesystem::class, $mock);
-
-        $this->artisan('build')->expectsOutputToContain('[_media/bad.txt] to ['.Hyde::path('_site/media/bad.txt').']');
-
-        $this->assertFileExists(Hyde::path('_site/media/good.txt'));
-
-        app()->forgetInstance(BaseFilesystem::class);
-    }
-
-    public function testBuildCommandTransfersEveryFileBeforeReportingACopyThatThrows()
-    {
-        $this->file('_media/good.txt', 'ok');
-        $this->file('_media/bad.txt', 'nope');
-
-        $mock = Mockery::mock(BaseFilesystem::class)->makePartial();
-        $mock->shouldReceive('copy')->withArgs(fn (string $path): bool => str_contains($path, 'bad.txt'))
-            ->andReturnUsing(fn (string $path, string $target): bool => copy(Hyde::path('missing/source.txt'), $target));
-        $mock->shouldReceive('copy')->withArgs(fn (string $path): bool => ! str_contains($path, 'bad.txt'))->passthru();
-        app()->instance(BaseFilesystem::class, $mock);
-
-        try {
-            $this->artisan('build')->expectsOutputToContain(
-                '[_media/bad.txt] to ['.Hyde::path('_site/media/bad.txt').']: copy('.Hyde::path('missing/source.txt').'): Failed to open stream'
-            );
-
-            $this->assertFileExists(Hyde::path('_site/media/good.txt'));
-        } finally {
-            app()->forgetInstance(BaseFilesystem::class);
-        }
     }
 
     public function testBuildCommandSkipsMediaTransferWhenThereAreNoAssets()

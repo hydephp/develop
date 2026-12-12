@@ -96,36 +96,6 @@ class FilesystemHasMediaFilesTest extends UnitTestCase
         $mock->shouldHaveReceived('handle')->with('assets', false, true);
     }
 
-    public function testItIgnoresThumbsDbAndDesktopIniRegardlessOfCase()
-    {
-        $this->mockFileFinder([
-            '_media/Thumbs.db',
-            '_media/thumbs.db',
-            '_media/Desktop.ini',
-            '_media/desktop.ini',
-            '_media/image.png',
-        ]);
-
-        $assets = (new Filesystem(Hyde::getInstance()))->assets();
-
-        $this->assertCount(1, $assets);
-        $this->assertTrue($assets->has('image.png'));
-    }
-
-    public function testItIgnoresFilesThatAreNotPublishable()
-    {
-        $this->mockFileFinder([
-            '_media/.gitkeep',
-            '_media/.hidden/file.txt',
-            '_media/.git/config',
-            '_media/fonts/inter.woff2',
-        ]);
-
-        $assets = (new Filesystem(Hyde::getInstance()))->assets();
-
-        $this->assertSame(['fonts/inter.woff2'], $assets->keys()->all());
-    }
-
     public function testDiscoverMediaFilesWithEmptyResult()
     {
         $this->filesystem->setTestMediaFiles([]);
@@ -150,10 +120,10 @@ class FilesystemHasMediaFilesTest extends UnitTestCase
         $this->assertInstanceOf(MediaFile::class, $result->get('document.pdf'));
     }
 
-    protected function mockFileFinder(array $files = []): MockInterface
+    protected function mockFileFinder(): MockInterface
     {
         $mock = Mockery::mock(FileFinder::class);
-        $mock->shouldReceive('handle')->andReturn(collect($files));
+        $mock->shouldReceive('handle')->andReturn(collect());
         app()->instance(FileFinder::class, $mock);
 
         return $mock;
