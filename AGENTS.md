@@ -6,18 +6,14 @@ We are developing HydePHP v3; the main branch for PRs is `2.x`.
 
 ## Review rules
 
-Each of these has been rejected in review. Check your diff against them before you finish.
+Every line you add costs the maintainer review time now and maintenance for as long as it exists. A change is done when it does what was asked with the least code and text that does it well, not when every case you can think of is handled. Check your diff against these rules before you finish.
 
-- Name the user. Every new guard, exclusion list, validation, exception or config option needs a realistic user who hits it. If you can't name one, leave it out. If you exclude something because nobody wants it, don't also add code for someone requesting it directly; that contradicts the reason you excluded it. Rejected example: a `Thumbs.db` exclusion list plus an exception when calling `Hyde::asset('Thumbs.db')`.
-- Check what the library already does. Before writing a filter or check, see what the underlying tool handles. Symfony Finder already skips dotfiles and VCS directories; a hand-written copy of that rule drifted out of sync with it.
-- Removing a restriction means removing it. Don't replace a removed allow-list with a new deny-list unless asked.
-- Fail on the first error. Don't collect failures and carry on unless asked.
-- Leave correct docs alone. Only edit a sentence your change makes false. Rewording accurate text is churn the maintainer has to review.
-- Docs in `docs/` are read without the diff. Don't use wording that only makes sense compared to old behaviour, like "regardless of file type", "now", "no longer" or "any file type". That belongs in the changelog and upgrade guide.
-- Docs say what users should do, not what the code accepts. `_media` accepts any file, but the docs still describe it as the place for media assets. Rejected example: changing "Common asset types" to "Any file type".
-- Keep the advice in existing docs. "Contains compiled (and usually minified) files" is a nudge to minify. Don't rewrite advice into a neutral description of what a tool outputs.
-- A `@throws` names the normal cause, not every branch that can throw.
-- One PR, one change. If you find an unrelated bug while working, report it in your summary instead of fixing it in the same PR, however small. It needs its own PR so it gets its own changelog entry and can be backported.
+- Every guard, exclusion, validation, exception or config option is a claim that a real user runs into that case. If you can't describe that user, leave it out. Check that your additions agree with each other: if you exclude something because nobody needs it, code that handles someone requesting it anyway contradicts that reason.
+- Before writing a filter or a check, find out what the existing code and its libraries already handle. A second copy of a rule drifts out of sync with the first.
+- When asked to remove a restriction, remove it. Don't replace it with a smaller one unless asked.
+- Fail on the first error unless asked otherwise. Collecting errors and carrying on is extra code that needs its own reason.
+- One PR, one change. If you find an unrelated bug, report it in your summary instead of fixing it, however small. It needs its own PR so it gets its own changelog entry and can be backported.
+- People reading `docs/` have never seen the old behaviour or your diff. Only change sentences your change makes false. Don't use wording that only makes sense compared to the old behaviour, such as "now", "no longer" or "regardless of"; that belongs in the changelog and upgrade guide. Describe how users should use a feature, not everything the code accepts. Advice already in the docs is there on purpose, so don't rewrite it into a neutral description of what the code does.
 
 ## Commits
 
