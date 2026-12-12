@@ -11,6 +11,10 @@ class AssetFileLocator
 {
     public static function find(string $path): ?string
     {
+        if (in_array('..', explode('/', str_replace('\\', '/', $path)), true)) {
+            return null;
+        }
+
         $path = trim($path, '/');
 
         $static = BASE_PATH.'/_static/'.$path;
