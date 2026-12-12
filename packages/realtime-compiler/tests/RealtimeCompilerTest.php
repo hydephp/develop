@@ -11,6 +11,7 @@ use Hyde\Framework\Exceptions\RouteNotFoundException;
 use Hyde\RealtimeCompiler\Http\ExceptionHandler;
 use Desilva\Microserve\HtmlResponse;
 use Hyde\RealtimeCompiler\Http\HttpKernel;
+use Hyde\RealtimeCompiler\Actions\AssetFileLocator;
 
 class RealtimeCompilerTest extends UnitTestCase
 {
@@ -103,6 +104,14 @@ class RealtimeCompilerTest extends UnitTestCase
         $this->assertEquals(200, $response->statusCode);
         $this->assertEquals('OK', $response->statusMessage);
         $this->assertEquals(file_get_contents(\Hyde\Hyde::path('_media/app.css')), $response->body);
+    }
+
+    public function testAssetFileLocatorDoesNotResolvePathsThatEscapeTheSiteOrMediaDirectory(): void
+    {
+        $this->assertNull(AssetFileLocator::find('media/../composer.json'));
+        $this->assertNull(AssetFileLocator::find('media\\..\\composer.json'));
+        $this->assertNull(AssetFileLocator::find('../composer.json'));
+        $this->assertNull(AssetFileLocator::find('../../composer.json'));
     }
 
     public function testThrowsRouteNotFoundExceptionForMissingRoute()
