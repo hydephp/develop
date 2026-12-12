@@ -17,6 +17,7 @@ Each of these has been rejected in review. Check your diff against them before y
 - Docs say what users should do, not what the code accepts. `_media` accepts any file, but the docs still describe it as the place for media assets. Rejected example: changing "Common asset types" to "Any file type".
 - Keep the advice in existing docs. "Contains compiled (and usually minified) files" is a nudge to minify. Don't rewrite advice into a neutral description of what a tool outputs.
 - A `@throws` names the normal cause, not every branch that can throw.
+- One PR, one change. If you find an unrelated bug while working, report it in your summary instead of fixing it in the same PR, however small. It needs its own PR so it gets its own changelog entry and can be backported.
 
 ## Commits
 
