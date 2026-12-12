@@ -124,7 +124,7 @@ class StaticSiteServiceTest extends TestCase
 
     public function testBuildCommandSkipsMediaTransferWhenThereAreNoAssets()
     {
-        // The file must leave the media directory entirely, since renaming it within a passthrough directory wouldn't empty it.
+        // Temporarily move the asset outside the media directory to prevent discovery.
         rename(Hyde::path('_media/app.css'), Hyde::path('app.css.bak'));
 
         try {

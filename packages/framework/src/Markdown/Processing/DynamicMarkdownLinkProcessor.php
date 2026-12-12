@@ -26,6 +26,7 @@ class DynamicMarkdownLinkProcessor implements MarkdownPostProcessorContract
         }
 
         foreach (static::assetMap() as $sourcePath => $mediaFile) {
+            // Avoid resolving and hashing assets that are not referenced in the document.
             if (! str_contains($html, $sourcePath)) {
                 continue;
             }
