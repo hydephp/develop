@@ -15,6 +15,7 @@ use Desilva\Microserve\HtmlResponse;
 use Hyde\RealtimeCompiler\Http\HttpKernel;
 use Hyde\RealtimeCompiler\Routing\PageRouter;
 use Hyde\RealtimeCompiler\Routing\Router;
+use Hyde\RealtimeCompiler\Actions\AssetFileLocator;
 
 class RealtimeCompilerTest extends TestCase
 {
@@ -124,6 +125,14 @@ class RealtimeCompilerTest extends TestCase
         $this->assertSame('test', $response->body);
 
         Filesystem::unlink('_media/test.css');
+    }
+
+    public function testAssetFileLocatorDoesNotResolvePathsThatEscapeTheMediaDirectory(): void
+    {
+        $this->assertNull(AssetFileLocator::find('media/../composer.json'));
+        $this->assertNull(AssetFileLocator::find('media\\..\\composer.json'));
+        $this->assertNull(AssetFileLocator::find('../composer.json'));
+        $this->assertNull(AssetFileLocator::find('../../composer.json'));
     }
 
     public function testThrowsRouteNotFoundExceptionForMissingRoute()
