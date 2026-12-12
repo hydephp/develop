@@ -4,6 +4,20 @@ This is the hydephp/develop monorepo. Framework code lives in `packages/framewor
 shared test utilities in `packages/testing`, the dev server in `packages/realtime-compiler`.
 We are developing HydePHP v3; the main branch for PRs is `2.x`.
 
+## Review rules
+
+Each of these has been rejected in review. Check your diff against them before you finish.
+
+- Name the user. Every new guard, exclusion list, validation, exception or config option needs a realistic user who hits it. If you can't name one, leave it out. If you exclude something because nobody wants it, don't also add code for someone requesting it directly; that contradicts the reason you excluded it. Rejected example: a `Thumbs.db` exclusion list plus an exception when calling `Hyde::asset('Thumbs.db')`.
+- Check what the library already does. Before writing a filter or check, see what the underlying tool handles. Symfony Finder already skips dotfiles and VCS directories; a hand-written copy of that rule drifted out of sync with it.
+- Removing a restriction means removing it. Don't replace a removed allow-list with a new deny-list unless asked.
+- Fail on the first error. Don't collect failures and carry on unless asked.
+- Leave correct docs alone. Only edit a sentence your change makes false. Rewording accurate text is churn the maintainer has to review.
+- Docs in `docs/` are read without the diff. Don't use wording that only makes sense compared to old behaviour, like "regardless of file type", "now", "no longer" or "any file type". That belongs in the changelog and upgrade guide.
+- Docs say what users should do, not what the code accepts. `_media` accepts any file, but the docs still describe it as the place for media assets. Rejected example: changing "Common asset types" to "Any file type".
+- Keep the advice in existing docs. "Contains compiled (and usually minified) files" is a nudge to minify. Don't rewrite advice into a neutral description of what a tool outputs.
+- A `@throws` names the normal cause, not every branch that can throw.
+
 ## Commits
 
 - Make atomic commits as you go: one logical change per commit (implementation,
@@ -21,6 +35,7 @@ We are developing HydePHP v3; the main branch for PRs is `2.x`.
 - When asked to create a pull request, prefix the branch name with `v3/` and the
   title with `[3.x]` when targeting `master`; use `v2/` and `[2.x]` when targeting
   `2.x`.
+- In the PR description, list every new guard, exclusion, exception, config option and public method the PR adds, each with one line on who needs it. Write "None" if there are none.
 
 ## Testing
 
@@ -94,7 +109,7 @@ The default path should therefore be the shortest path. A common task should wor
 
 HydePHP also aims to reuse mental models its users already know. APIs should follow Laravel conventions where practical, and features should compose naturally with familiar tools such as collections, facades, Blade components, console commands, configuration files, service providers, and lifecycle callbacks. Naming should describe what an operation does rather than expose how Hyde implements it. Before inventing a new abstraction, an agent should look for the closest existing HydePHP or Laravel pattern and extend that vocabulary consistently.
 
-Good Developer Experience includes the failure path. HydePHP should validate assumptions early, produce actionable error messages, and avoid letting mistakes silently reach the generated site. Recent work on the asset and data systems reflects this approach through automatic validation, clearer exception handling, syntax checking, and helpers that remove repetitive filesystem work. Commands should explain what they are doing, generated files should be predictable, and errors should tell the developer what needs to change.
+Good Developer Experience includes the failure path, for the mistakes real users actually make. Validate those early, and give error messages that say what to change. Commands should explain what they are doing, and generated files should be predictable. Do not add guards, exclusion lists, validation, or error handling for situations nobody has reported and no normal user would hit. Each one is code to maintain and behaviour to document.
 
 Performance and feedback speed matter as well. Improvements such as realtime compilation, Vite integration, hot module replacement, intelligent caching, and faster document processing are Developer Experience features because they shorten the distance between an edit and a trustworthy result. Agents should avoid unnecessary work in normal builds, preserve deterministic output, and prefer lazy or cached computation where it reduces repeated cost without making behavior harder to understand.
 
