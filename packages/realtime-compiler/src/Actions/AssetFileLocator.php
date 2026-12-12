@@ -20,8 +20,7 @@ class AssetFileLocator
         }
 
         if (static::isMediaPath($path)) {
-            $relativePath = substr($path, strlen(static::mediaOutputDirectory()) + 1);
-            $media = BASE_PATH.'/'.static::mediaDirectory().'/'.$relativePath;
+            $media = BASE_PATH.'/'.static::mediaDirectory().'/'.substr($path, strlen(static::mediaOutputDirectory()) + 1);
 
             if (is_file($media)) {
                 return $media;
