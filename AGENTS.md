@@ -8,12 +8,12 @@ We are developing HydePHP v3; the main branch for PRs is `2.x`.
 
 Every line you add costs the maintainer review time now and maintenance for as long as it exists. A change is done when it does what was asked with the least code and text that does it well, not when every case you can think of is handled. Check your diff against these rules before you finish.
 
-- Every guard, exclusion, validation, exception or config option is a claim that a real user runs into that case. If you can't describe that user, leave it out. Check that your additions agree with each other: if you exclude something because nobody needs it, code that handles someone requesting it anyway contradicts that reason.
+- Every guard, exclusion, validation, exception or config option is a claim that a real user runs into that case. If you can't describe that user, leave it out. Security checks are the exception: there the person to describe is an attacker, so a check against hostile input such as path traversal or untrusted content needs no reported user. Check that your additions agree with each other: if you exclude something because nobody needs it, code that handles someone requesting it anyway contradicts that reason.
 - Before writing a filter or a check, find out what the existing code and its libraries already handle. A second copy of a rule drifts out of sync with the first.
 - When asked to remove a restriction, remove it. Don't replace it with a smaller one unless asked.
-- Fail on the first error unless asked otherwise. Collecting errors and carrying on is extra code that needs its own reason.
+- Let errors throw where they happen. Only collect errors and carry on when showing them all at once is the point, like a command whose job is to report every problem in one run.
 - One PR, one change. If you find an unrelated bug, report it in your summary instead of fixing it, however small. It needs its own PR so it gets its own changelog entry and can be backported.
-- People reading `docs/` have never seen the old behaviour or your diff. Only change sentences your change makes false. Don't use wording that only makes sense compared to the old behaviour, such as "now", "no longer" or "regardless of"; that belongs in the changelog and upgrade guide. Describe how users should use a feature, not everything the code accepts. Advice already in the docs is there on purpose, so don't rewrite it into a neutral description of what the code does.
+- People reading `docs/` have never seen the old behaviour or your diff. Don't reword existing sentences that are still true. Don't use wording that only makes sense compared to the old behaviour, such as "no longer", "regardless of" or "now supports"; that belongs in the changelog and upgrade guide. Describe how users should use a feature, not everything the code accepts. Advice already in the docs is there on purpose, so don't rewrite it into a neutral description of what the code does.
 
 ## Commits
 
@@ -106,7 +106,7 @@ The default path should therefore be the shortest path. A common task should wor
 
 HydePHP also aims to reuse mental models its users already know. APIs should follow Laravel conventions where practical, and features should compose naturally with familiar tools such as collections, facades, Blade components, console commands, configuration files, service providers, and lifecycle callbacks. Naming should describe what an operation does rather than expose how Hyde implements it. Before inventing a new abstraction, an agent should look for the closest existing HydePHP or Laravel pattern and extend that vocabulary consistently.
 
-Good Developer Experience includes the failure path, for the mistakes real users actually make. Validate those early, and give error messages that say what to change. Commands should explain what they are doing, and generated files should be predictable. Do not add guards, exclusion lists, validation, or error handling for situations nobody has reported and no normal user would hit. Each one is code to maintain and behaviour to document.
+Good Developer Experience includes the failure path, for the mistakes real users actually make. Validate those early, and give error messages that say what to change. Commands should explain what they are doing, and generated files should be predictable.
 
 Performance and feedback speed matter as well. Improvements such as realtime compilation, Vite integration, hot module replacement, intelligent caching, and faster document processing are Developer Experience features because they shorten the distance between an edit and a trustworthy result. Agents should avoid unnecessary work in normal builds, preserve deterministic output, and prefer lazy or cached computation where it reduces repeated cost without making behavior harder to understand.
 
