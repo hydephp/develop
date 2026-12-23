@@ -15,6 +15,7 @@ use Hyde\RealtimeCompiler\Http\ExceptionHandler;
 use Desilva\Microserve\HtmlResponse;
 use Hyde\RealtimeCompiler\Http\HttpKernel;
 use Hyde\RealtimeCompiler\Http\DashboardController;
+use Hyde\RealtimeCompiler\Actions\AssetFileLocator;
 use Hyde\Support\Filesystem\MediaFile;
 use Hyde\RealtimeCompiler\Routing\PageRouter;
 use Hyde\RealtimeCompiler\Routing\Router;
@@ -188,6 +189,16 @@ class RealtimeCompilerTest extends TestCase
         } finally {
             Filesystem::unlink('_media/static.jpg');
         }
+    }
+
+    public function testDoesNotResolvePathsThatEscapeTheMediaOrStaticDirectory(): void
+    {
+        Filesystem::ensureDirectoryExists('_static');
+
+        $this->assertNull(AssetFileLocator::find('media/../composer.json'));
+        $this->assertNull(AssetFileLocator::find('media\\..\\composer.json'));
+        $this->assertNull(AssetFileLocator::find('../composer.json'));
+        $this->assertNull(AssetFileLocator::find('../../composer.json'));
     }
 
     public function testThrowsRouteNotFoundExceptionForMissingRoute()
