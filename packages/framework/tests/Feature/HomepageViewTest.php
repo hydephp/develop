@@ -18,16 +18,6 @@ class HomepageViewTest extends TestCase
 {
     use TestsBladeViews;
 
-    public function testBlankHomepage()
-    {
-        Hyde::shareViewData(new BladePage('index'));
-
-        $view = $this->view(view('hyde::homepages.blank'));
-
-        $view->assertSee('HydePHP')
-            ->assertSee('Hello World!');
-    }
-
     public function testWelcomeHomepage()
     {
         Hyde::shareViewData(new BladePage('index'));

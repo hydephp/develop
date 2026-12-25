@@ -86,6 +86,19 @@ class MakePageCommandTest extends TestCase
         $this->assertFileExists($this->bladePath);
     }
 
+    public function testGeneratedBladePageBuildsWithAWorkingSkipToContentLink()
+    {
+        $this->artisan('make:page "foo test page" --type=blade')->assertExitCode(0);
+        $this->artisan('build')->assertExitCode(0);
+
+        $output = Filesystem::getContents('_site/foo-test-page.html');
+
+        $this->assertStringContainsString('href="#content"', $output);
+        $this->assertStringContainsString('id="content"', $output);
+
+        Filesystem::unlink('_site/foo-test-page.html');
+    }
+
     public function testCommandCreatesDocumentationFile()
     {
         $this->artisan('make:page "foo test page" --type="documentation"')->assertExitCode(0);

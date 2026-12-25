@@ -120,24 +120,22 @@ Markdown feature and does not require a Torchlight API token.
 
 ````markdown
 ```terminal
-$ php hyde publish
+$ php hyde publish --configs
 
- Which group would you like to publish?
- ❯ views    Blade templates and components
-   configs  Configuration files
-   layouts  Page and homepage layouts
+Published 3 config files to [config]
+3 config files already published and left alone.
+Run again with --force to reset them to their defaults.
 ```
 ````
 
 Which renders as:
 
 ```terminal
-$ php hyde publish
+$ php hyde publish --configs
 
- Which group would you like to publish?
- ❯ views    Blade templates and components
-   configs  Configuration files
-   layouts  Page and homepage layouts
+Published 3 config files to [config]
+3 config files already published and left alone.
+Run again with --force to reset them to their defaults.
 ```
 
 Lines beginning with a `$ ` prompt are highlighted as commands. The prompt is excluded from text selection, so you
@@ -212,14 +210,11 @@ area's default text and background colours, and `hyde-terminal` to style the out
 marked up with a class of its own, like `hyde-terminal-info`, `hyde-terminal-fg-gray`, `hyde-terminal-bg-red`, and
 `hyde-terminal-strikethrough`, so you can restyle the palette from your own CSS.
 
-You can customize the terminal markup and Tailwind classes by publishing Hyde's Blade components:
+You can customize the terminal markup and Tailwind classes by publishing the component:
 
 ```terminal
-php hyde publish:views components
+php hyde publish --view=components/markdown/terminal.blade.php
 ```
-
-The terminal component will be published to
-`resources/views/vendor/hyde/components/markdown/terminal.blade.php`.
 
 ## Coloured Blockquotes
 
@@ -247,10 +242,10 @@ coloured blockquotes. Simply append the desired colour after the initial `>` cha
 
 ### Customizations
 
-You can easily customize these styles by publishing and editing the `markdown-blockquote.blade.php` file.
+You can customize these styles by publishing and editing the `colored-blockquote.blade.php` view.
 
 ```terminal
-php hyde publish:views components
+php hyde publish --view=components/colored-blockquote.blade.php
 ```
 
 ### Markdown usage
@@ -323,7 +318,7 @@ You can enable it for other page types by adding the page class to the `permalin
 Under the hood, Hyde uses a custom Blade-based heading renderer when converting Markdown to HTML. This allows for more flexibility and customization compared to standard Markdown parsers. You can also publish and customize the Blade component used to render the headings:
 
 ```terminal
-php hyde publish:components
+php hyde publish --view=components/markdown-heading.blade.php
 ```
 
 This will copy the `markdown-heading.blade.php` component to your views directory where you can modify its markup and behavior.
