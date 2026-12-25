@@ -84,6 +84,25 @@ class MediaFileTest extends TestCase
         MediaFile::make('non_existent_file.txt')->getLength();
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('fileTypeProvider')]
+    public function testAnyFileTypeCanBeResolvedAsAnAsset(string $filename)
+    {
+        $this->file("_media/$filename");
+
+        $this->assertSame("_media/$filename", Hyde::asset($filename)->getPath());
+    }
+
+    public static function fileTypeProvider(): \Iterator
+    {
+        yield ['report.pdf'];
+        yield ['archive.zip'];
+        yield ['font.woff2'];
+        yield ['video.mp4'];
+        yield ['data.json'];
+        yield ['file.unknown'];
+        yield ['noextension'];
+    }
+
     public function testMediaDirectoryCustomization()
     {
         Hyde::setMediaDirectory('custom_media');

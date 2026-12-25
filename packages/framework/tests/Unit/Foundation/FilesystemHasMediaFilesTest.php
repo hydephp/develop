@@ -82,7 +82,7 @@ class FilesystemHasMediaFilesTest extends UnitTestCase
 
         (new Filesystem(Hyde::getInstance()))->assets();
 
-        $mock->shouldHaveReceived('handle')->with('_media', MediaFile::EXTENSIONS, true);
+        $mock->shouldHaveReceived('handle')->with('_media', false, true);
     }
 
     public function testItSupportsCustomMediaDirectory()
@@ -93,18 +93,7 @@ class FilesystemHasMediaFilesTest extends UnitTestCase
 
         (new Filesystem(Hyde::getInstance()))->assets();
 
-        $mock->shouldHaveReceived('handle')->with('assets', MediaFile::EXTENSIONS, true);
-    }
-
-    public function testItSupportsCustomExtensions()
-    {
-        self::mockConfig(['hyde.media_extensions' => ['gif', 'svg']]);
-
-        $mock = $this->mockFileFinder();
-
-        (new Filesystem(Hyde::getInstance()))->assets();
-
-        $mock->shouldHaveReceived('handle')->with('_media', ['gif', 'svg'], true);
+        $mock->shouldHaveReceived('handle')->with('assets', false, true);
     }
 
     public function testDiscoverMediaFilesWithEmptyResult()

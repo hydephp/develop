@@ -33,7 +33,7 @@ class TransferMediaAssets extends PreBuildTask
         $this->withProgressBar($files, function (MediaFile $file): void {
             $sitePath = $file->getOutputPath();
             $this->needsParentDirectory($sitePath);
-            Filesystem::putContents($sitePath, $file->getContents());
+            Filesystem::copy($file->getPath(), $sitePath);
         });
 
         $this->newLine();
