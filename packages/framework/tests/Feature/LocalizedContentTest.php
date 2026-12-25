@@ -21,6 +21,7 @@ use InvalidArgumentException;
  * @see \Hyde\Facades\Localization
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(Localization::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Pages\Concerns\BaseMarkdownPage::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Foundation\Kernel\PageCollection::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Foundation\Kernel\RouteCollection::class)]
 class LocalizedContentTest extends TestCase
@@ -265,6 +266,38 @@ class LocalizedContentTest extends TestCase
 
         $this->assertSame('de/custom/test', $variant->getRouteKey());
         $this->assertSame('de/custom/test.html', $variant->getOutputPath());
+    }
+
+    public function testSavingACompanionBackedVariantWritesToTheCompanionFile()
+    {
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+        $this->localizedSource('de', '_pages/about.md', 'Impressum', 'Deutscher Text.');
+
+        $this->withLanguages();
+
+        /** @var MarkdownPage $german */
+        $german = Routes::get('de/about')->getPage();
+        $german->markdown = new \Hyde\Markdown\Models\Markdown('Aktualisierter Text.');
+        $german->save();
+
+        $this->assertStringContainsString('Canonical body.', file_get_contents(Hyde::path('_pages/about.md')));
+        $this->assertStringContainsString('Aktualisierter Text.', file_get_contents(Hyde::path('_locales/de/_pages/about.md')));
+        $this->assertStringContainsString('title: Impressum', file_get_contents(Hyde::path('_locales/de/_pages/about.md')));
+    }
+
+    public function testSavingAFallbackVariantWritesToTheCanonicalSourceWithoutCreatingACompanion()
+    {
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+
+        $this->withLanguages();
+
+        /** @var MarkdownPage $english */
+        $english = Routes::get('en/about')->getPage();
+        $english->markdown = new \Hyde\Markdown\Models\Markdown('Updated canonical body.');
+        $english->save();
+
+        $this->assertStringContainsString('Updated canonical body.', file_get_contents(Hyde::path('_pages/about.md')));
+        $this->assertFileDoesNotExist(Hyde::path('_locales/en/_pages/about.md'));
     }
 }
 

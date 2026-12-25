@@ -139,4 +139,118 @@ class LocalizedServingTest extends TestCase
         $this->assertTrue($this->isServed('/about.html'));
         $this->assertStringContainsString('Canonical body.', $this->serve('/about.html'));
     }
+
+    protected function postRequest(string $path, array $data): Request
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            @session_start();
+        }
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['REQUEST_URI'] = $path;
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_ACCEPT'] = 'application/json';
+        $_SESSION['csrf_token'] = 'test-csrf-token';
+
+        return new Request(array_merge(['_token' => 'test-csrf-token'], $data));
+    }
+
+    public function testLiveEditUpdatesCompanionSourceWithoutOverwritingCanonicalFile()
+    {
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+        $this->localizedSource('de', '_pages/about.md', 'Impressum', 'Deutscher Text.');
+
+        $this->withLanguages();
+
+        $germanBody = \Hyde\Foundation\Facades\Routes::get('de/about')->getPage()->markdown()->body();
+
+        $response = (new \Hyde\RealtimeCompiler\Http\LiveEditController($this->postRequest('/_hyde/live-edit', [
+            'page' => 'de/about',
+            'markdown' => 'Neuer deutscher Text.',
+            'currentContentHash' => hash('sha256', $germanBody),
+        ])))->handle();
+
+        $this->assertSame(200, $response->statusCode);
+        $this->assertStringContainsString('Canonical body.', file_get_contents(Hyde::path('_pages/about.md')));
+        $this->assertStringContainsString('Neuer deutscher Text.', file_get_contents(Hyde::path('_locales/de/_pages/about.md')));
+    }
+
+    public function testLiveEditOnDefaultLanguageRouteUpdatesCanonicalSourceWithoutCreatingCompanion()
+    {
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+
+        $this->withLanguages();
+
+        $englishBody = \Hyde\Foundation\Facades\Routes::get('en/about')->getPage()->markdown()->body();
+
+        $response = (new \Hyde\RealtimeCompiler\Http\LiveEditController($this->postRequest('/_hyde/live-edit', [
+            'page' => 'en/about',
+            'markdown' => 'Updated canonical body.',
+            'currentContentHash' => hash('sha256', $englishBody),
+        ])))->handle();
+
+        $this->assertSame(200, $response->statusCode);
+        $this->assertStringContainsString('Updated canonical body.', file_get_contents(Hyde::path('_pages/about.md')));
+        $this->assertFileDoesNotExist(Hyde::path('_locales/en/_pages/about.md'));
+    }
+
+    public function testDashboardDisplaysAndOpensCompanionSourceForLocalizedRoutes()
+    {
+        \Illuminate\Support\Facades\Process::fake();
+
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+        $this->localizedSource('de', '_pages/about.md', 'Impressum', 'Deutscher Text.');
+
+        $this->withLanguages();
+
+        $dashboardHtml = (new \Hyde\RealtimeCompiler\Http\DashboardController($this->requestFor('/dashboard')))->handle()->body;
+
+        $this->assertStringContainsString('>_locales/de/_pages/about.md</span>', $dashboardHtml);
+        $this->assertStringContainsString('data-source-path="_locales/de/_pages/about.md"', $dashboardHtml);
+
+        $response = (new \Hyde\RealtimeCompiler\Http\DashboardController($this->postRequest('/dashboard', [
+            'action' => 'openPageInEditor',
+            'routeKey' => 'de/about',
+        ])))->handle();
+
+        $this->assertSame(200, $response->statusCode);
+
+        $expectedPath = escapeshellarg(Hyde::path('_locales/de/_pages/about.md'));
+        \Illuminate\Support\Facades\Process::assertRan(fn ($process): bool => str_ends_with($process->command, $expectedPath));
+    }
+
+    public function testDashboardDeletingACompanionSourceLeavesCanonicalPageAndFallsBack()
+    {
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+        $this->localizedSource('de', '_pages/about.md', 'Impressum', 'Deutscher Text.');
+
+        $this->withLanguages();
+
+        $response = (new \Hyde\RealtimeCompiler\Http\DashboardController($this->postRequest('/dashboard', [
+            'action' => 'deletePage',
+            'routeKey' => 'de/about',
+        ])))->handle();
+
+        $this->assertSame(200, $response->statusCode);
+        $this->assertFileDoesNotExist(Hyde::path('_locales/de/_pages/about.md'));
+        $this->assertFileExists(Hyde::path('_pages/about.md'));
+        $this->assertStringContainsString('Canonical body.', $this->serve('/de/about.html'));
+    }
+
+    public function testDashboardDeletingACanonicalSourceRemovesAllOfItsLocalizedRoutes()
+    {
+        $this->source('_pages/contact.md', 'Contact', 'Canonical body.');
+
+        $this->withLanguages();
+
+        $response = (new \Hyde\RealtimeCompiler\Http\DashboardController($this->postRequest('/dashboard', [
+            'action' => 'deletePage',
+            'routeKey' => 'en/contact',
+        ])))->handle();
+
+        $this->assertSame(200, $response->statusCode);
+        $this->assertFileDoesNotExist(Hyde::path('_pages/contact.md'));
+        $this->assertFalse($this->isServed('/en/contact.html'));
+        $this->assertFalse($this->isServed('/de/contact.html'));
+    }
 }

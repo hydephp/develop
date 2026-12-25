@@ -9,6 +9,7 @@ use Hyde\Support\Models\Route;
 use Desilva\Microserve\Response;
 use Hyde\Support\Models\Redirect;
 use Hyde\Markdown\Models\Markdown;
+use Hyde\Foundation\Facades\Routes;
 use Desilva\Microserve\JsonResponse;
 use Desilva\Microserve\HtmlResponse;
 use Illuminate\Support\Facades\Blade;
@@ -40,12 +41,12 @@ class LiveEditController extends BaseController
 
     protected function handleRequest(): Response
     {
-        $pagePath = $this->request->data['page'] ?? $this->abort(400, 'Must provide page path');
+        $target = $this->request->data['page'] ?? $this->abort(400, 'Must provide page path');
         $content = $this->request->data['markdown'] ?? $this->abort(400, 'Must provide content');
         $currentContentHash = $this->request->data['currentContentHash'] ?? $this->abort(400, 'Must provide content hash');
         $force = $this->request->data['force'] ?? false;
 
-        $page = Hyde::pages()->getPage($pagePath);
+        $page = Routes::findExact($target)?->getPage() ?? Hyde::pages()->getPage($target);
 
         if (! $page instanceof BaseMarkdownPage) {
             $this->abort(400, 'Page is not a markdown page');
@@ -58,7 +59,7 @@ class LiveEditController extends BaseController
         $page->markdown = new Markdown($content);
         $page->save();
 
-        $this->writeToConsole("Updated file '$pagePath'", 'hyde@live-edit');
+        $this->writeToConsole(sprintf("Updated file '%s'", $page->getContentSourcePath()), 'hyde@live-edit');
 
         if ($this->expectsJson()) {
             return new JsonResponse(200, 'OK', [
@@ -93,7 +94,7 @@ class LiveEditController extends BaseController
         return (new HtmlResponse(303, 'See Other', [
             'body' => $redirectPage->compile(),
         ]))->withHeaders([
-            'Location' => $route,
+            'Location' => '/'.ltrim($route->getPage()->getLink(), '/'),
         ]);
     }
 }

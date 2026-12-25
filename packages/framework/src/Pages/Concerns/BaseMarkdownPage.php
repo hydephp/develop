@@ -91,9 +91,11 @@ abstract class BaseMarkdownPage extends HydePage implements MarkdownDocumentCont
      */
     public function save(): static
     {
-        Filesystem::ensureParentDirectoryExists($this->getSourcePath());
+        $path = $this->getContentSourcePath();
 
-        Filesystem::putContents($this->getSourcePath(), ltrim(trim("$this->matter\n$this->markdown")."\n"));
+        Filesystem::ensureParentDirectoryExists($path);
+
+        Filesystem::putContents($path, ltrim(trim("$this->matter\n$this->markdown")."\n"));
 
         return $this;
     }

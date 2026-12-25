@@ -347,7 +347,7 @@ class DashboardController extends BaseController
         $page = Routes::findExact($routeKey)?->getPage() ?? $this->abort(404, "Route '$routeKey' not found");
 
         $binary = $this->findGeneralOpenBinary();
-        $path = Hyde::path($page->getSourcePath());
+        $path = Hyde::path($page->getContentSourcePath());
 
         if (! (str_ends_with($path, '.md') || str_ends_with($path, '.blade.php'))) {
             $this->abort(403, sprintf("Refusing to open unsafe file '%s'", basename($path)));
@@ -366,7 +366,7 @@ class DashboardController extends BaseController
             $this->abort(403, 'Cannot delete in-memory pages');
         }
 
-        $sourcePath = $route->getSourcePath();
+        $sourcePath = $route->getContentSourcePath();
         $absolutePath = Hyde::path($sourcePath);
 
         if (! (str_ends_with($absolutePath, '.md') || str_ends_with($absolutePath, '.blade.php'))) {
@@ -381,9 +381,18 @@ class DashboardController extends BaseController
             $this->abort(500, sprintf("Failed to delete file '%s'", $sourcePath));
         }
 
-        Hyde::files()->forget($sourcePath);
-        Hyde::pages()->forget($sourcePath);
-        Hyde::routes()->forget($routeKey);
+        if ($sourcePath === $route->getSourcePath()) {
+            Hyde::files()->forget($sourcePath);
+            Hyde::pages()->forget($sourcePath);
+
+            foreach (Hyde::routes()->all() as $key => $candidate) {
+                if ($candidate->getSourcePath() === $sourcePath) {
+                    Hyde::routes()->forget($key);
+                }
+            }
+        } elseif (($canonical = Hyde::pages()->get($route->getSourcePath())) !== null && $page->getLanguage() !== null) {
+            Hyde::routes()->put($routeKey, (new Route($canonical))->forLanguage($page->getLanguage()));
+        }
 
         $this->writeToConsole(sprintf("Deleted file '%s'", $sourcePath), 'dashboard@deletePage');
         $this->setJsonResponse(200, "Deleted file '$sourcePath'");
