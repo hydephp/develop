@@ -22,6 +22,7 @@ use Hyde\Framework\Features\Documentation\DocumentationSearchIndex;
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Foundation\Facades\Routes::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Support\Models\Route::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Support\Models\Redirect::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Actions\GeneratesDocumentationSearchIndex::class)]
 class LocalizedRoutingTest extends TestCase
 {
     use LocalizesSites;
@@ -161,8 +162,11 @@ class LocalizedRoutingTest extends TestCase
     public function testSearchIndexesAreBuiltForEachLanguage()
     {
         $this->restoreDocumentationSearch();
+        config(['docs.exclude_from_search' => ['docs/changelog']]);
 
-        $this->source('_docs/index.md', 'Docs', 'Body.');
+        $this->source('_docs/install.md', 'Installation', 'Install Hyde in English.');
+        $this->localizedSource('de', '_docs/install.md', 'Einrichtung', 'Hyde auf Deutsch installieren.');
+        $this->source('_docs/changelog.md', 'Changelog', 'Excluded history.');
 
         $this->withLanguages();
 
@@ -175,6 +179,19 @@ class LocalizedRoutingTest extends TestCase
 
             $this->assertFileExists(Hyde::sitePath("$language/docs/search.json"));
         }
+
+        $englishEntries = json_decode(file_get_contents(Hyde::sitePath('en/docs/search.json')), true);
+        $germanEntries = json_decode(file_get_contents(Hyde::sitePath('de/docs/search.json')), true);
+
+        $this->assertCount(1, $englishEntries);
+        $this->assertSame('Installation', $englishEntries[0]['title']);
+        $this->assertStringContainsString('Install Hyde in English.', $englishEntries[0]['content']);
+        $this->assertSame('install.html', $englishEntries[0]['destination']);
+
+        $this->assertCount(1, $germanEntries);
+        $this->assertSame('Einrichtung', $germanEntries[0]['title']);
+        $this->assertStringContainsString('Hyde auf Deutsch installieren.', $germanEntries[0]['content']);
+        $this->assertSame('install.html', $germanEntries[0]['destination']);
     }
 
     public function testRouteForLanguageReturnsAVariantPointingAtThatLanguage()

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Hyde\Framework\Actions;
 
 use Hyde\Facades\Config;
+use Hyde\Facades\Localization;
+use Hyde\Foundation\Facades\Routes;
 use Hyde\Framework\Concerns\InteractsWithDirectories;
 use Hyde\Pages\DocumentationPage;
+use Hyde\Support\Models\Route;
 use Illuminate\Support\Collection;
 use Hyde\Framework\Features\Documentation\Versioning\DocumentationVersion;
 use Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions;
@@ -46,7 +49,18 @@ class GeneratesDocumentationSearchIndex
 
     protected function run(): void
     {
-        DocumentationPage::all()->each(function (DocumentationPage $page): void {
+        $pages = Localization::enabled()
+            ? Routes::forCurrentLanguage()
+                ->getRoutes(DocumentationPage::class)
+                ->map(function (Route $route): DocumentationPage {
+                    /** @var DocumentationPage $page */
+                    $page = $route->getPage();
+
+                    return $page;
+                })
+            : DocumentationPage::all();
+
+        $pages->each(function (DocumentationPage $page): void {
             if ($this->shouldIncludePage($page)) {
                 $this->index->push($this->generatePageEntry($page));
             }
@@ -59,7 +73,8 @@ class GeneratesDocumentationSearchIndex
             return false;
         }
 
-        $keys = DocumentationVersions::configurationKeys($page->getRouteKey(), $page->identifier);
+        $routeKey = Localization::stripPrefix($page->getRouteKey(), $page->getLanguage());
+        $keys = DocumentationVersions::configurationKeys($routeKey, $page->identifier);
 
         return array_intersect($keys, $this->getPagesToExcludeFromSearch()) === [];
     }

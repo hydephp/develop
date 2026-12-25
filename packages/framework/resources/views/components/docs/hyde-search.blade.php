@@ -1,7 +1,10 @@
 @props([
     'modal' => true,
-    'searchIndexPath' => \Hyde\Framework\Features\Documentation\DocumentationSearchIndex::routeKey(
-        \Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions::current()
+    'searchIndexPath' => \Hyde\Facades\Localization::prefixPath(
+        \Hyde\Framework\Features\Documentation\DocumentationSearchIndex::routeKey(
+            \Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions::current()
+        ),
+        \Hyde\Facades\Localization::currentLanguage()
     ),
 ])
 

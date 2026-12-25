@@ -179,6 +179,8 @@ class LocalizedRenderingTest extends TestCase
 
     public function testDocumentationPagesGetALanguageSwitcherToo()
     {
+        $this->restoreDocumentationSearch();
+
         $this->source('_docs/index.md', 'Docs', 'Body.');
         $this->source('_docs/install.md', 'Install', 'Body.');
 
@@ -189,6 +191,8 @@ class LocalizedRenderingTest extends TestCase
         $this->assertStringContainsString('id="language-switcher"', $html);
         $this->assertStringContainsString('href="../../en/docs/install.html"', $html);
         $this->assertStringNotContainsString('en/docs/index.html', $html);
+        $this->assertStringContainsString("initHydeSearch('../../de/docs/search.json')", $html);
+        $this->assertStringNotContainsString("initHydeSearch('../../docs/search.json')", $html);
     }
 
     public function testTheRenderedLocaleIsRestoredAfterwards()
