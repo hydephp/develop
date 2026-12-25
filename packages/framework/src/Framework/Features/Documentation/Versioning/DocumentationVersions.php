@@ -148,15 +148,16 @@ final class DocumentationVersions
      */
     public static function getEquivalentRoute(HydePage $page, DocumentationVersion $targetVersion): ?Route
     {
-        $currentVersion = self::fromRouteKey($page->getRouteKey());
+        $routeKey = Localization::stripPrefix($page->getRouteKey(), $page->getLanguage());
+        $currentVersion = self::fromRouteKey($routeKey);
 
         if ($currentVersion === null) {
             return null;
         }
 
-        $pathWithinVersion = Str::after($page->getRouteKey(), $currentVersion->routeKeyPrefix().'/');
+        $pathWithinVersion = Str::after($routeKey, $currentVersion->routeKeyPrefix().'/');
 
-        return Routes::find($targetVersion->routeKeyPrefix().'/'.$pathWithinVersion);
+        return Routes::find(Localization::prefixPath($targetVersion->routeKeyPrefix().'/'.$pathWithinVersion, $page->getLanguage()));
     }
 
     /**

@@ -17,10 +17,13 @@ use Hyde\Framework\Features\Navigation\DocumentationSidebar;
  * languages of a page are linked to each other, and that the page declares its language.
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Facades\Localization::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Pages\Concerns\HydePage::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Pages\MarkdownPost::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\XmlGenerators\RssFeedGenerator::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\XmlGenerators\SitemapGenerator::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Navigation\NavigationMenuGenerator::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Navigation\DocumentationSidebar::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Metadata\PageMetadataBag::class)]
 class LocalizedRenderingTest extends TestCase
 {
@@ -163,17 +166,20 @@ class LocalizedRenderingTest extends TestCase
 
     public function testTheDocumentationSidebarOnlyListsTheRoutesOfItsOwnLanguage()
     {
+        $this->source('_pages/about.md', 'About', 'Body.');
         $this->source('_docs/index.md', 'Docs', 'Body.');
         $this->source('_docs/install.md', 'Install', 'Body.');
 
         $this->withLanguages();
 
         Localization::usingLanguage('de', function (): void {
-            $this->assertSame(['de/docs/index', 'de/docs/install'], $this->menuRouteKeys(DocumentationSidebar::get()));
+            $this->assertSame(['de/docs/install'], $this->menuRouteKeys(DocumentationSidebar::get()));
+            $this->assertSame(['de/about', 'de/docs/index'], $this->menuRouteKeys(MainNavigationMenu::get()));
         });
 
         Localization::usingLanguage('en', function (): void {
-            $this->assertSame(['en/docs/index', 'en/docs/install'], $this->menuRouteKeys(DocumentationSidebar::get()));
+            $this->assertSame(['en/docs/install'], $this->menuRouteKeys(DocumentationSidebar::get()));
+            $this->assertSame(['en/about', 'en/docs/index'], $this->menuRouteKeys(MainNavigationMenu::get()));
         });
     }
 
@@ -327,8 +333,74 @@ class LocalizedRenderingTest extends TestCase
 
         $xml = $this->render('sitemap.xml');
 
+        $this->assertNotNull($xml);
         $this->assertStringNotContainsString('<loc>https://example.com/index.html</loc>', $xml);
         $this->assertMatchesRegularExpression('#<loc>https://example\.com/en/about\.html</loc>\s*<lastmod>2025-01-10#', $xml);
         $this->assertMatchesRegularExpression('#<loc>https://example\.com/de/about\.html</loc>\s*<lastmod>2026-06-15#', $xml);
+    }
+
+    public function testDocumentationSidebarFallsBackToLocalizedHomeAndOpensFirstGroupOnHome()
+    {
+        $this->source('_docs/index.md', 'Docs', 'Body.');
+
+        $this->withLanguages();
+
+        $onlyHome = \Hyde\Framework\Features\Navigation\NavigationMenuGenerator::handle(DocumentationSidebar::class, null, 'de');
+        $this->assertSame(['de/docs/index'], $this->menuRouteKeys($onlyHome));
+
+        $this->source('_docs/getting-started/install.md', 'Install', 'Body.');
+        $this->withLanguages();
+
+        $html = $this->render('de/docs/index');
+        $this->assertStringContainsString('groupOpen: true', $html);
+    }
+
+    public function testVersionSwitcherLinksToEquivalentLocalizedDocumentationPage()
+    {
+        config(['docs.versions' => ['1.x', '2.x']]);
+
+        $this->source('_docs/1.x/index.md', 'Docs v1', 'Body.');
+        $this->source('_docs/1.x/install.md', 'Install v1', 'Body.');
+        $this->source('_docs/2.x/index.md', 'Docs v2', 'Body.');
+        $this->source('_docs/2.x/install.md', 'Install v2', 'Body.');
+
+        $this->withLanguages();
+
+        $germanV1Install = Routes::get('de/docs/1.x/install')->getPage();
+        $equivalent = \Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions::getEquivalentRoute(
+            $germanV1Install,
+            \Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions::get('2.x')
+        );
+
+        $this->assertNotNull($equivalent);
+        $this->assertSame('de/docs/2.x/install', $equivalent->getRouteKey());
+
+        $html = $this->render('de/docs/1.x/install');
+        $this->assertStringContainsString('href="../../../de/docs/2.x/install.html"', $html);
+    }
+
+    public function testLocalizedPagesPreserveCanonicalNavigationIdentityAndCoreData()
+    {
+        $this->source('_pages/index.md', 'Welcome', 'Body.');
+        $this->source('_pages/about.md', 'About', 'Body.');
+        $this->source('_pages/404.md', 'Not Found', 'Body.');
+
+        $this->withLanguages();
+
+        $germanIndex = Routes::get('de/index')->getPage();
+        $coreData = $germanIndex->toCoreDataObject();
+
+        $this->assertSame('index', $coreData->routeKey);
+        $this->assertSame('index.html', $coreData->outputPath);
+
+        $rebuilt = new \Hyde\Framework\Factories\NavigationDataFactory($coreData, $germanIndex->title);
+        $this->assertSame('Home', $rebuilt->toArray()['label']);
+        $this->assertSame(0, $rebuilt->toArray()['priority']);
+
+        Localization::usingLanguage('de', function (): void {
+            $menu = MainNavigationMenu::get();
+            $this->assertSame(['de/index', 'de/about'], $menu->getItems()->map(fn ($item) => $item->getPage()->getRouteKey())->values()->all());
+            $this->assertSame('Home', $menu->getItems()->first()->getLabel());
+        });
     }
 }

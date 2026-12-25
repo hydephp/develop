@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hyde\Framework\Features\Navigation;
 
 use Hyde\Facades\Config;
+use Hyde\Facades\Localization;
 use Hyde\Support\Models\Route;
 use Hyde\Pages\DocumentationPage;
 use Hyde\Support\Facades\Render;
@@ -13,6 +14,7 @@ use Hyde\Framework\Features\Documentation\Versioning\DocumentationVersion;
 use Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions;
 
 use function app;
+use function blank;
 use function is_string;
 
 class DocumentationSidebar extends NavigationMenu
@@ -91,8 +93,12 @@ class DocumentationSidebar extends NavigationMenu
         }
 
         $currentPage = Render::getPage();
+        $homeRoute = $this->getHomeRoute() ?? Localization::prefixPath(
+            $this->version?->homeRouteName() ?? DocumentationPage::homeRouteName(),
+            $currentPage->getLanguage()
+        );
 
-        if ($currentPage->getRoute()->is($this->version?->homeRouteName() ?? DocumentationPage::homeRouteName()) && blank($currentPage->navigationMenuGroup())) {
+        if ($currentPage->getRoute()->is($homeRoute) && blank($currentPage->navigationMenuGroup())) {
             // Unless the index page has a specific group set, the first group in the sidebar should be open when visiting the index page.
             return $this->items->sortBy(fn (NavigationGroup $item): int => $item->getPriority())->first();
         }

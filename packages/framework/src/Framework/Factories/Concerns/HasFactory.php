@@ -18,8 +18,8 @@ trait HasFactory
             static::class,
             $this->identifier,
             $this->getSourcePath(),
-            $this->getOutputPath(),
-            $this->getRouteKey(),
+            $this->unlocalizedOutputPath(),
+            $this->unlocalizedRouteKey(),
         );
     }
 

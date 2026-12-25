@@ -157,12 +157,17 @@ class NavigationMenuGenerator
 
     protected function documentationHomeRouteName(): string
     {
-        return $this->documentationVersion?->homeRouteName() ?? DocumentationPage::homeRouteName();
+        return Localization::prefixPath(
+            $this->documentationVersion?->homeRouteName() ?? DocumentationPage::homeRouteName(),
+            $this->language
+        );
     }
 
     protected function documentationHome(): ?Route
     {
-        return $this->documentationVersion?->home() ?? DocumentationPage::home();
+        return Localization::usingLanguage($this->language, function (): ?Route {
+            return $this->documentationVersion?->home() ?? DocumentationPage::home();
+        });
     }
 
     protected function canGroupRoute(Route $route): bool
