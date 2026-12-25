@@ -17,6 +17,9 @@ use Hyde\Framework\Features\Navigation\DocumentationSidebar;
  * languages of a page are linked to each other, and that the page declares its language.
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Facades\Localization::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Pages\MarkdownPost::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\XmlGenerators\RssFeedGenerator::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\XmlGenerators\SitemapGenerator::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Navigation\NavigationMenuGenerator::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Metadata\PageMetadataBag::class)]
 class LocalizedRenderingTest extends TestCase
@@ -254,5 +257,74 @@ class LocalizedRenderingTest extends TestCase
         $this->assertStringNotContainsString('id="language-switcher"', $html);
         $this->assertStringNotContainsString('hreflang', $html);
         $this->assertStringContainsString('rel="canonical" href="https://example.com/about.html"', $html);
+    }
+
+    public function testLatestPostsResolveToTheLanguageBeingRenderedWhileKeepingCanonicalCollectionKeys()
+    {
+        $this->file('_posts/hello.md', "---\ntitle: Hello\ndescription: English summary.\ndate: '2026-05-01 12:00'\n---\n\nEnglish post.\n");
+        $this->file('_locales/de/_posts/hello.md', "---\ntitle: Hallo\ndescription: Deutsche Zusammenfassung.\ndate: '2026-05-01 12:00'\n---\n\nDeutscher Beitrag.\n");
+        $this->file('_pages/posts.blade.php', "@extends('hyde::homepages.post-feed')\n");
+
+        $this->withSiteUrl();
+        $this->withLanguages();
+
+        $this->assertCount(1, \Hyde\Pages\MarkdownPost::all());
+
+        Localization::usingLanguage('de', function (): void {
+            $latest = \Hyde\Pages\MarkdownPost::getLatestPosts();
+
+            $this->assertInstanceOf(\Hyde\Foundation\Kernel\PageCollection::class, $latest);
+            $this->assertSame(['_posts/hello.md'], $latest->keys()->all());
+            $this->assertSame('Hallo', $latest->first()->title);
+        });
+
+        $germanFeed = $this->render('de/posts');
+
+        $this->assertStringContainsString('Hallo', $germanFeed);
+        $this->assertStringContainsString('Deutsche Zusammenfassung.', $germanFeed);
+        $this->assertStringContainsString('href="../de/posts/hello.html"', $germanFeed);
+        $this->assertStringContainsString('content="https://example.com/de/posts/hello.html"', $germanFeed);
+    }
+
+    public function testRssFeedEmitsDefaultLanguagePostsEvenWhenTheActiveAppLocaleDiffers()
+    {
+        $this->file('_posts/hello.md', "---\ntitle: Hello\ndescription: English summary.\ndate: '2026-05-01 12:00'\n---\n\nEnglish post.\n");
+        $this->file('_locales/de/_posts/hello.md', "---\ntitle: Hallo\ndescription: Deutsche Zusammenfassung.\ndate: '2026-05-01 12:00'\n---\n\nDeutscher Beitrag.\n");
+
+        $this->withSiteUrl();
+        $this->withLanguages(['de', 'en']);
+
+        $previousLocale = app()->getLocale();
+        app()->setLocale('en');
+
+        try {
+            $xml = $this->render('feed.xml');
+        } finally {
+            app()->setLocale($previousLocale);
+        }
+
+        $this->assertStringContainsString('<language>de</language>', $xml);
+        $this->assertStringContainsString('<title>Hallo</title>', $xml);
+        $this->assertStringContainsString('<link>https://example.com/de/posts/hello.html</link>', $xml);
+        $this->assertStringNotContainsString('https://example.com/posts/hello.html', $xml);
+        $this->assertStringNotContainsString('https://example.com/en/posts/hello.html', $xml);
+    }
+
+    public function testSitemapUsesCompanionLastModifiedDateAndExcludesWebrootRedirect()
+    {
+        $this->source('_pages/about.md', 'About', 'Canonical body.');
+        $this->localizedSource('de', '_pages/about.md', 'Impressum', 'Deutscher Text.');
+
+        touch(Hyde::path('_pages/about.md'), strtotime('2025-01-10 00:00:00 UTC'));
+        touch(Hyde::path('_locales/de/_pages/about.md'), strtotime('2026-06-15 00:00:00 UTC'));
+
+        $this->withSiteUrl();
+        $this->withLanguages();
+
+        $xml = $this->render('sitemap.xml');
+
+        $this->assertStringNotContainsString('<loc>https://example.com/index.html</loc>', $xml);
+        $this->assertMatchesRegularExpression('#<loc>https://example\.com/en/about\.html</loc>\s*<lastmod>2025-01-10#', $xml);
+        $this->assertMatchesRegularExpression('#<loc>https://example\.com/de/about\.html</loc>\s*<lastmod>2026-06-15#', $xml);
     }
 }

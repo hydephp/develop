@@ -13,6 +13,7 @@ use Hyde\Facades\Site;
 use Hyde\Facades\Config;
 use Hyde\Pages\MarkdownPost;
 use Hyde\Facades\Filesystem;
+use Hyde\Facades\Localization;
 use Hyde\Framework\Features\Blogging\Models\FeaturedImage;
 
 use function date;
@@ -27,8 +28,10 @@ class RssFeedGenerator extends BaseXmlGenerator
 {
     public function generate(): static
     {
-        MarkdownPost::getLatestPosts()->each(function (MarkdownPost $post): void {
-            $this->addItem($post);
+        Localization::usingLanguage(Localization::defaultLanguage(), function (): void {
+            MarkdownPost::getLatestPosts()->each(function (MarkdownPost $post): void {
+                $this->addItem($post);
+            });
         });
 
         return $this;
@@ -92,7 +95,7 @@ class RssFeedGenerator extends BaseXmlGenerator
         $this->addChild($channel, 'title', Site::name());
         $this->addChild($channel, 'link', Site::url());
         $this->addChild($channel, 'description', $this->getDescription());
-        $this->addChild($channel, 'language', Config::getString('hyde.language', 'en'));
+        $this->addChild($channel, 'language', Localization::defaultLanguage() ?? Config::getString('hyde.language', 'en'));
         $this->addChild($channel, 'generator', 'HydePHP '.Hyde::version());
         $this->addChild($channel, 'lastBuildDate', date(DATE_RSS));
     }
