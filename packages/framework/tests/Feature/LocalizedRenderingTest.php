@@ -25,6 +25,7 @@ use Hyde\Framework\Features\Navigation\DocumentationSidebar;
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Navigation\DocumentationSidebar::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Documentation\Versioning\DocumentationVersions::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Framework\Features\Metadata\PageMetadataBag::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\Hyde\Markdown\Processing\DynamicMarkdownLinkProcessor::class)]
 class LocalizedRenderingTest extends TestCase
 {
     use LocalizesSites;
@@ -402,5 +403,36 @@ class LocalizedRenderingTest extends TestCase
             $this->assertSame(['de/index', 'de/about'], $menu->getItems()->map(fn ($item) => $item->getPage()->getRouteKey())->values()->all());
             $this->assertSame('Home', $menu->getItems()->first()->getLabel());
         });
+    }
+
+    public function testDynamicMarkdownSourceLinksResolveWithinTheLanguageBeingRendered()
+    {
+        $this->source('_pages/about.md', 'About', 'Body.');
+        $this->source('_pages/contact.md', 'Contact', 'Read [About](_pages/about.md).');
+
+        $this->withLanguages();
+
+        $englishHtml = $this->render('en/contact');
+        $germanHtml = $this->render('de/contact');
+
+        $this->assertStringContainsString('<a href="../en/about.html">About</a>', $englishHtml);
+        $this->assertStringNotContainsString('<a href="../de/about.html">About</a>', $englishHtml);
+
+        $this->assertStringContainsString('<a href="../de/about.html">About</a>', $germanHtml);
+        $this->assertStringNotContainsString('<a href="../en/about.html">About</a>', $germanHtml);
+    }
+
+    public function testLocalizedBlogPostsResolveRelativeOpenGraphImagesFromTheirLanguageDirectory()
+    {
+        config(['hyde.url' => null, 'hyde.cache_busting' => false]);
+
+        $this->file('_media/cover.jpg', 'image');
+        $this->file('_posts/hello.md', "---\ntitle: Hello\nimage: cover.jpg\n---\n\nBody.\n");
+
+        $this->withLanguages();
+
+        $html = $this->render('de/posts/hello');
+
+        $this->assertStringContainsString('<meta property="og:image" content="../../media/cover.jpg">', $html);
     }
 }

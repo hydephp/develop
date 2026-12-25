@@ -128,6 +128,9 @@ class PageMetadataBag extends MetadataBag
 
     private function calculatePathTraversal(): string
     {
-        return str_repeat('../', substr_count(MarkdownPost::outputDirectory().'/'.$this->page->identifier, '/'));
+        $depth = substr_count(MarkdownPost::outputDirectory().'/'.$this->page->identifier, '/')
+            + ($this->page->getLanguage() === null ? 0 : 1);
+
+        return str_repeat('../', $depth);
     }
 }
