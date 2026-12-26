@@ -1317,11 +1317,11 @@
                                                     @if($dashboard->isInteractive())
                                                         data-route-key="{{ $route->getRouteKey() }}"
                                                         data-edit-form-id="{{ $editFormId }}"
-                                                        title="{{ $route->getSourcePath() }} &middot; open in editor"
+                                                        title="{{ $route->getContentSourcePath() }} &middot; open in editor"
                                                     @else
-                                                        title="{{ $route->getSourcePath() }}"
+                                                        title="{{ $route->getContentSourcePath() }}"
                                                     @endif
-                                                >{{ $route->getSourcePath() }}</span>
+                                                >{{ $route->getContentSourcePath() }}</span>
                                             @endif
 
                                             <svg class="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
@@ -1365,7 +1365,7 @@
                                                     <button type="button"
                                                             class="btn btn-ghost btn-sm btn-delete delete-page-btn"
                                                             data-route-key="{{ $route->getRouteKey() }}"
-                                                            data-source-path="{{ $route->getSourcePath() }}"
+                                                            data-source-path="{{ $route->getContentSourcePath() }}"
                                                             aria-label="Delete source file for {{ $route->getRouteKey() }}">
                                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"></path></svg>
                                                     </button>

@@ -49,7 +49,7 @@ class SitemapGenerator extends BaseXmlGenerator
         $urlItem = $this->xmlElement->addChild('url');
 
         $this->addChild($urlItem, 'loc', $this->resolveRouteLink($route));
-        $this->addChild($urlItem, 'lastmod', $this->getLastModDate($route->getSourcePath()));
+        $this->addChild($urlItem, 'lastmod', $this->getLastModDate($route->getContentSourcePath()));
         $this->addChild($urlItem, 'changefreq', $this->generateChangeFrequency(...$this->getRouteInformation($route)));
         $this->addChild($urlItem, 'priority', $this->generatePriority(...$this->getRouteInformation($route)));
     }

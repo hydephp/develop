@@ -278,9 +278,7 @@ class DashboardController extends BaseController
         if (config('hyde.server.save_preview')) {
             $contents = file_get_contents(StaticPageBuilder::handle($page));
         } else {
-            Hyde::shareViewData($page);
-
-            $contents = $page->compile();
+            $contents = Hyde::renderPage($page);
         }
 
         if (self::isLoadedInIframe()) {
@@ -346,10 +344,10 @@ class DashboardController extends BaseController
     protected function openPageInEditor(): void
     {
         $routeKey = $this->request->data['routeKey'] ?? $this->abort(400, 'Must provide routeKey');
-        $page = Routes::get($routeKey)->getPage();
+        $page = Routes::findExact($routeKey)?->getPage() ?? $this->abort(404, "Route '$routeKey' not found");
 
         $binary = $this->findGeneralOpenBinary();
-        $path = Hyde::path($page->getSourcePath());
+        $path = Hyde::path($page->getContentSourcePath());
 
         if (! (str_ends_with($path, '.md') || str_ends_with($path, '.blade.php'))) {
             $this->abort(403, sprintf("Refusing to open unsafe file '%s'", basename($path)));
@@ -361,14 +359,14 @@ class DashboardController extends BaseController
     protected function deletePage(): void
     {
         $routeKey = $this->request->data['routeKey'] ?? $this->abort(400, 'Must provide routeKey');
-        $route = Routes::get($routeKey);
+        $route = Routes::findExact($routeKey) ?? $this->abort(404, "Route '$routeKey' not found");
         $page = $route->getPage();
 
         if ($page instanceof InMemoryPage) {
             $this->abort(403, 'Cannot delete in-memory pages');
         }
 
-        $sourcePath = $route->getSourcePath();
+        $sourcePath = $route->getContentSourcePath();
         $absolutePath = Hyde::path($sourcePath);
 
         if (! (str_ends_with($absolutePath, '.md') || str_ends_with($absolutePath, '.blade.php'))) {
@@ -383,9 +381,18 @@ class DashboardController extends BaseController
             $this->abort(500, sprintf("Failed to delete file '%s'", $sourcePath));
         }
 
-        Hyde::files()->forget($sourcePath);
-        Hyde::pages()->forget($sourcePath);
-        Hyde::routes()->forget($routeKey);
+        if ($sourcePath === $route->getSourcePath()) {
+            Hyde::files()->forget($sourcePath);
+            Hyde::pages()->forget($sourcePath);
+
+            foreach (Hyde::routes()->all() as $key => $candidate) {
+                if ($candidate->getSourcePath() === $sourcePath) {
+                    Hyde::routes()->forget($key);
+                }
+            }
+        } elseif (($canonical = Hyde::pages()->get($route->getSourcePath())) !== null && $page->getLanguage() !== null) {
+            Hyde::routes()->put($routeKey, (new Route($canonical))->forLanguage($page->getLanguage()));
+        }
 
         $this->writeToConsole(sprintf("Deleted file '%s'", $sourcePath), 'dashboard@deletePage');
         $this->setJsonResponse(200, "Deleted file '$sourcePath'");

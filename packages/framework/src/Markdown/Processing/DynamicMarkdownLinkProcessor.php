@@ -6,6 +6,7 @@ namespace Hyde\Markdown\Processing;
 
 use Hyde\Hyde;
 use Illuminate\Support\Str;
+use Hyde\Foundation\Facades\Routes;
 use Hyde\Support\Filesystem\MediaFile;
 use Hyde\Markdown\Contracts\MarkdownPostProcessorContract;
 
@@ -43,7 +44,7 @@ class DynamicMarkdownLinkProcessor implements MarkdownPostProcessorContract
         $map = [];
 
         /** @var \Hyde\Support\Models\Route $route */
-        foreach (Hyde::routes() as $route) {
+        foreach (Routes::forCurrentLanguage() as $route) {
             $map[$route->getSourcePath()] = $route;
         }
 

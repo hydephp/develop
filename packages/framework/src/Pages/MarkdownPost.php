@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Hyde\Pages;
 
+use Hyde\Facades\Localization;
+use Hyde\Foundation\Facades\Routes;
 use Hyde\Foundation\Kernel\PageCollection;
 use Hyde\Framework\Features\Blogging\Models\FeaturedImage;
 use Hyde\Framework\Features\Blogging\Models\PostAuthor;
 use Hyde\Markdown\Contracts\FrontMatter\BlogPostSchema;
 use Hyde\Pages\Concerns\BaseMarkdownPage;
 use Hyde\Support\Models\DateString;
+use Hyde\Support\Models\Route;
 
 use function array_merge;
 use function time;
@@ -38,7 +41,21 @@ class MarkdownPost extends BaseMarkdownPage implements BlogPostSchema
     /** @return \Hyde\Foundation\Kernel\PageCollection<\Hyde\Pages\MarkdownPost> */
     public static function getLatestPosts(): PageCollection
     {
-        return static::all()->sortByDesc(function (self $post): int {
+        /** @var \Hyde\Foundation\Kernel\PageCollection<\Hyde\Pages\MarkdownPost> $posts */
+        $posts = Localization::enabled()
+            ? PageCollection::make(
+                Routes::forCurrentLanguage()
+                    ->getRoutes(static::class)
+                    ->mapWithKeys(function (Route $route): array {
+                        /** @var self $post */
+                        $post = $route->getPage();
+
+                        return [$route->getSourcePath() => $post];
+                    })
+            )
+            : static::all();
+
+        return $posts->sortByDesc(function (self $post): int {
             return $post->date?->getTimestamp() ?? 0;
         });
     }
