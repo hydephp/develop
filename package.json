@@ -12,7 +12,7 @@
         "autoprefixer": "^10.6.2",
         "hyde-vite-plugin": "^1.1.0",
         "hydefront": "^4.0.0",
-        "postcss": "^8.5.32",
+        "postcss": "^8.5.35",
         "tailwindcss": "^4.1.16",
         "vite": "^7.3.7"
     }
