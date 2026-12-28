@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c457d5112eaae93b37f3d2b26470bbf3",
+    "content-hash": "9f7139d5ea803962f6e4d40a4a3bd659",
     "packages": [
         {
             "name": "brick/math",
@@ -992,11 +992,11 @@
         },
         {
             "name": "hyde/framework",
-            "version": "dev-master",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "./packages/framework",
-                "reference": "c5faf11f8377c0064d5f9738fa58e46ed10fbf16"
+                "reference": "8ed50ad9c2bb6a5e5e6937945a4737b2f79ba40a"
             },
             "require": {
                 "hydephp/torchlight-commonmark": "^1.0",
@@ -1042,7 +1042,7 @@
         },
         {
             "name": "hyde/ui-kit",
-            "version": "2.x-dev",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "./packages/ui-kit",
@@ -6967,7 +6967,7 @@
         },
         {
             "name": "hyde/monorepo-dev-tools",
-            "version": "2.x-dev",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "./monorepo/DevTools",
@@ -6993,11 +6993,11 @@
         },
         {
             "name": "hyde/realtime-compiler",
-            "version": "dev-master",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "./packages/realtime-compiler",
-                "reference": "781f00bf731ff78845452a243cf305cdc11c2226"
+                "reference": "8c12540a4458b724b4bd762e8df855dba62d6fd0"
             },
             "require": {
                 "desilva/microserve": "^2.0",
@@ -7049,7 +7049,7 @@
         },
         {
             "name": "hyde/testing",
-            "version": "2.x-dev",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "./packages/testing",
@@ -8343,11 +8343,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.2.17",
+            "version": "2.4.1",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/e676a49fa70cee9f5bf6ff4796186b928a08673f",
-                "reference": "e676a49fa70cee9f5bf6ff4796186b928a08673f",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/bbf7021779e4d878e07921175373886dc8464944",
+                "reference": "bbf7021779e4d878e07921175373886dc8464944",
                 "shasum": ""
             },
             "require": {
@@ -8403,7 +8403,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-04T19:40:09+00:00"
+            "time": "2026-12-21T22:18:31+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
