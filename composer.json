@@ -27,7 +27,7 @@
         "jetbrains/phpstorm-attributes": "^1.0",
         "laravel/tinker": "^2.7",
         "pestphp/pest-plugin-type-coverage": "^3.5",
-        "phpstan/phpstan": "~2.2.2"
+        "phpstan/phpstan": "~2.4.1"
     },
     "replace": {
         "symfony/polyfill-php72": "*",
